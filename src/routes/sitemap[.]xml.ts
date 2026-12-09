@@ -22,6 +22,7 @@ const staticRoutes = [
   "/contributing",
   "/releases/v1-0-0",
   "/releases/v2-0-0",
+  "/releases/v2-2-0",
 ];
 
 function escapeXml(value: string) {

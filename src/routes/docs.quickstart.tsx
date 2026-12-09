@@ -1,16 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CodeBlock } from "@/components/CodeBlock";
 import { DocPageHeader } from "@/components/DocPageHeader";
+import {
+  LATEST_PACKAGE_LABEL,
+  LATEST_RELEASE_PATH,
+  NUMBER_WORDS_EXAMPLE,
+  PIP_INSTALL_COMMAND,
+} from "@/content/package-release";
 
 export const Route = createFileRoute("/docs/quickstart")({
   head: () => ({
     meta: [
-      { title: "EazyDataFix 2.0 Quick Start" },
+      { title: `EazyDataFix ${LATEST_PACKAGE_LABEL} Quick Start` },
       {
         name: "description",
-        content: "Create, review and replay your first preparation recipe with EazyDataFix 2.0.",
+        content: `Create, review and replay your first preparation recipe with EazyDataFix ${LATEST_PACKAGE_LABEL}.`,
       },
-      { property: "og:title", content: "EazyDataFix 2.0 Quick Start" },
+      { property: "og:title", content: `EazyDataFix ${LATEST_PACKAGE_LABEL} Quick Start` },
       {
         property: "og:description",
         content: "Run a reusable, reviewable data-preparation workflow in a few lines of Python.",
@@ -73,12 +79,12 @@ function QuickStart() {
       <DocPageHeader
         breadcrumbs={[{ label: "Docs", to: "/docs" }, { label: "Quick Start" }]}
         title="Quick Start"
-        description="Define a v2 recipe, inspect the proposed transformation and safely apply the reviewed result."
+        description={`${LATEST_PACKAGE_LABEL} is the latest stable release. Define a recipe, inspect the proposed transformation and safely apply the reviewed result.`}
       />
       <div id="doc-content" className="prose-doc">
         <h2 id="install">1. Install</h2>
         <CodeBlock
-          code="pip install eazydatafix==2.0.0"
+          code={PIP_INSTALL_COMMAND}
           language="bash"
           filename="terminal"
           showActions={false}
@@ -90,6 +96,28 @@ function QuickStart() {
           saved as JSON or YAML and reviewed in source control.
         </p>
         <CodeBlock code={recipeCode} filename="create_recipe.py" showLineNumbers />
+
+        <h2 id="number-words">Optional: English number words</h2>
+        <p>
+          {LATEST_PACKAGE_LABEL} can opt a numeric column into English cardinal words with{" "}
+          <code>number_words=&quot;en&quot;</code>. <code>40000</code>, <code>₹40,000</code> and{" "}
+          <code>forty thousand</code> become the same integer. A typo converts only when you list it
+          in <code>category_mapping</code>. The feature adds no dependencies and stays off unless
+          the rule asks for it. This example matches{" "}
+          <a
+            href="https://github.com/suneelprojects/eazydatafix/blob/main/examples/number_words_pipeline.py"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            examples/number_words_pipeline.py
+          </a>
+          .
+        </p>
+        <CodeBlock
+          code={NUMBER_WORDS_EXAMPLE}
+          filename="number_words_pipeline.py"
+          showLineNumbers
+        />
 
         <h2 id="preview">3. Preview before applying</h2>
         <p>
@@ -113,7 +141,7 @@ function QuickStart() {
             </Link>
           </li>
           <li>
-            <Link to="/releases/v2-0-0">Explore everything added in v2.0.0</Link>
+            <Link to={LATEST_RELEASE_PATH}>Explore what shipped in {LATEST_PACKAGE_LABEL}</Link>
           </li>
           <li>
             <Link to="/docs/assessment">Understand the assessment report</Link>

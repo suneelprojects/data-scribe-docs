@@ -10,6 +10,34 @@ export type ChangelogEntry = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "v2.2.0",
+    date: "1 Dec 2026",
+    status: "released",
+    title: "Opt-in English number words",
+    added: [
+      'ColumnRule(number_words="en") converts English cardinal whole numbers on integer and number recipe columns',
+      "40000, ₹40,000 and forty thousand become the same number when the rule opts in and currency symbols are declared",
+      "Approved typos still use an explicit category_mapping; unknown phrases follow the existing reject, preserve or quarantine policy",
+      "No new dependencies. Parsing stays off unless a column rule opts in",
+    ],
+  },
+  {
+    version: "v2.1.0",
+    date: "28 Nov 2026",
+    status: "released",
+    title: "Sharper metadata and a lighter install",
+    added: [
+      "notebooks/quickstart.ipynb walks through install, profile, preview, apply, save and replay",
+      "examples/power_bi_ready/ exports typed tables, a date dimension and a change log from a saved recipe",
+    ],
+    changed: [
+      "README and PyPI metadata emphasize pandas, CSV/Excel cleaning, Power BI exports and Indian ₹ / day-first dates",
+      'matplotlib and reportlab moved to the optional reports extra: pip install "eazydatafix[reports]"',
+      "pip install eazydatafix no longer installs plotting or PDF libraries. HTML, JSON, Markdown, CSV and Excel reports still work",
+      "eazydatafix[all] includes reports, ml, openai, parquet and yaml, and does not install development tools",
+    ],
+  },
+  {
     version: "v2.0.0",
     date: "19 Oct 2026",
     status: "released",

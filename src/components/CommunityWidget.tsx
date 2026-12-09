@@ -1,8 +1,9 @@
 import { BadgeCheck, Code2, Package, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LATEST_PACKAGE_LABEL } from "@/content/package-release";
 
 const stats = [
-  { label: "Latest Release", value: "v2.0.0", sub: "PyPI", icon: Package },
+  { label: "Latest Release", value: LATEST_PACKAGE_LABEL, sub: "PyPI", icon: Package },
   { label: "Python Support", value: "3.10–3.13", sub: "Tested", icon: BadgeCheck },
   { label: "Public Exports", value: "105", sub: "v2 API", icon: Code2 },
   { label: "Open-source License", value: "MIT", sub: "License", icon: ShieldCheck },

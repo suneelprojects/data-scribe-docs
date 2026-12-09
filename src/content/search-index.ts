@@ -11,14 +11,14 @@ export const searchIndex: SearchEntry[] = [
     title: "Introduction",
     section: "Getting Started",
     url: "/docs",
-    description: "Overview of EazyDataFix 2.0",
+    description: "Overview of EazyDataFix 2.2.0",
   },
   {
     title: "Installation",
     section: "Getting Started",
     url: "/docs/installation",
-    description: "Install v2.0.0 with pip",
-    keywords: ["pip", "install", "setup", "2.0"],
+    description: "Install v2.2.0 with pip install eazydatafix",
+    keywords: ["pip", "install", "setup", "2.2"],
   },
   {
     title: "Quick Start",
@@ -32,7 +32,16 @@ export const searchIndex: SearchEntry[] = [
     section: "Guides",
     url: "/docs/recipes",
     description: "Create, preview and replay versioned preparation recipes",
-    keywords: ["recipe", "pipeline", "json", "yaml", "preview", "quarantine", "2.0"],
+    keywords: [
+      "recipe",
+      "pipeline",
+      "json",
+      "yaml",
+      "preview",
+      "quarantine",
+      "2.2",
+      "number words",
+    ],
   },
   {
     title: "Assessment",
@@ -66,6 +75,13 @@ export const searchIndex: SearchEntry[] = [
     section: "Reference",
     url: "/docs/reference",
     description: "Stable public Python API",
+  },
+  {
+    title: "number_words",
+    section: "Reference",
+    url: "/docs/reference#number-words",
+    description: 'Opt-in English number words with ColumnRule(number_words="en")',
+    keywords: ["number words", "forty thousand", "currency", "2.2", "column rule"],
   },
   {
     title: "PipelineRecipe",
@@ -152,6 +168,20 @@ export const searchIndex: SearchEntry[] = [
     keywords: ["AI", "narrative", "citations", "0.5"],
   },
 
+  {
+    title: "v2.2.0 Release Notes",
+    section: "Meta",
+    url: "/releases/v2-2-0",
+    description: "Latest stable release: opt-in English number words",
+    keywords: ["release", "2.2", "number words", "latest"],
+  },
+  {
+    title: "v2.1.0 Release Notes",
+    section: "Meta",
+    url: "/changelog#v2-1-0",
+    description: "Lighter install, reports extra and sharper PyPI metadata",
+    keywords: ["release", "2.1", "reports", "metadata"],
+  },
   {
     title: "v2.0.0 Release Notes",
     section: "Meta",

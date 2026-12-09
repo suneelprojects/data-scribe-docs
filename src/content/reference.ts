@@ -28,7 +28,7 @@ export const assessDoc: FunctionDoc = {
   signature: "edf.assess(dataset) -> AssessmentReport",
   oneLiner: "Compute a structured data-quality assessment for a dataset.",
   description:
-    "Measures completeness, uniqueness and the package's quality dimensions for a supported file or pandas DataFrame. The returned AssessmentReport includes dataset information, recommendations, validations and export helpers for HTML, JSON, Markdown, CSV, Excel and PDF.",
+    "Measures completeness, uniqueness and the package's quality dimensions for a supported file or pandas DataFrame. The returned AssessmentReport includes dataset information, recommendations, validations and export helpers for HTML, JSON, Markdown, CSV and Excel. PDF export needs the optional reports extra.",
   parameters: [
     {
       name: "dataset",

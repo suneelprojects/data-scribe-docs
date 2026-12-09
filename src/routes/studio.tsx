@@ -17,6 +17,7 @@ import {
   WandSparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LATEST_PACKAGE_LABEL } from "@/content/package-release";
 
 export const Route = createFileRoute("/studio")({
   head: () => ({
@@ -613,7 +614,7 @@ function DataStudio() {
             <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
               <div>
                 <h2 className="font-semibold">
-                  Need the full v2.0.0 recipe engine on a business workflow?
+                  Need the full {LATEST_PACKAGE_LABEL} recipe engine on a business workflow?
                 </h2>
                 <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">
                   Assisted pilots add Excel processing, Power BI relationship checks, saved recipes,
