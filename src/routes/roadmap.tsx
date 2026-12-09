@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { DocPageHeader } from "@/components/DocPageHeader";
+import { LATEST_PACKAGE_LABEL } from "@/content/package-release";
 
 export const Route = createFileRoute("/roadmap")({
   head: () => ({
@@ -13,8 +14,7 @@ export const Route = createFileRoute("/roadmap")({
       { property: "og:title", content: "Roadmap — EazyDataFix" },
       {
         property: "og:description",
-        content:
-          "From data-quality foundations to reusable EazyDataFix v2.0.0 pipelines and the customer-facing Data Studio.",
+        content: `From data-quality foundations to reusable EazyDataFix ${LATEST_PACKAGE_LABEL} pipelines and the customer-facing Data Studio.`,
       },
     ],
   }),
@@ -118,12 +118,33 @@ const milestones = [
   {
     version: "v2.0.0",
     title: "Reusable, reviewable preparation",
-    status: "Current",
+    status: "Shipped",
     items: [
       "Versioned JSON/YAML recipes with explicit column types and mappings",
       "Preview/apply review plans bound to source, recipe and proposed output",
       "Preserve, reject and quarantine conversion policies with audit evidence",
       "Shared pipeline reports for Analysis Ready, ML Ready and Power BI Ready",
+    ],
+  },
+  {
+    version: "v2.1.0",
+    title: "Lighter install and sharper metadata",
+    status: "Shipped",
+    items: [
+      "README and PyPI metadata focus on pandas, CSV/Excel, Power BI and Indian formats",
+      "Plotting and PDF reports moved to the optional reports extra",
+      "Quickstart notebook and a saved Power BI recipe example",
+    ],
+  },
+  {
+    version: LATEST_PACKAGE_LABEL,
+    title: "Opt-in English number words",
+    status: "Current",
+    items: [
+      'ColumnRule(number_words="en") for English cardinal whole numbers',
+      "40000, ₹40,000 and forty thousand resolve to the same number",
+      "Typos still require an explicit category_mapping",
+      "No new dependencies",
     ],
   },
   {
@@ -150,7 +171,7 @@ function Page() {
       <DocPageHeader
         breadcrumbs={[{ label: "Roadmap" }]}
         title="Roadmap"
-        description="The v2.0.0 engine makes preparation rules reusable and reviewable. The current product phase brings those recipes into customer-facing workflows validated through real usage and pilots."
+        description={`The ${LATEST_PACKAGE_LABEL} engine makes preparation rules reusable and reviewable, including opt-in English number words. The current product phase brings those recipes into customer-facing workflows validated through real usage and pilots.`}
       />
       <div className="relative pl-6">
         <div className="absolute bottom-2 left-2 top-2 w-px bg-border" />

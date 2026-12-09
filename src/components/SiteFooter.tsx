@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Github, LockKeyhole } from "lucide-react";
 import { InstallChip } from "./InstallChip";
+import { LATEST_PACKAGE_LABEL } from "@/content/package-release";
 
 const cols: { title: string; links: { label: string; to?: string; href?: string }[] }[] = [
   {
@@ -104,7 +105,7 @@ export function SiteFooter() {
             >
               <LockKeyhole className="h-3 w-3" /> Content Studio
             </Link>
-            <span className="font-mono">v2.0.0 · MIT</span>
+            <span className="font-mono">{LATEST_PACKAGE_LABEL} · MIT</span>
             <a
               href="https://github.com/suneelprojects/eazydatafix"
               target="_blank"

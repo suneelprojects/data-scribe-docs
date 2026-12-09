@@ -26,6 +26,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ExamplesIndexRouteImport } from './routes/examples.index'
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
+import { Route as ReleasesV220RouteImport } from './routes/releases.v2-2-0'
 import { Route as ReleasesV200RouteImport } from './routes/releases.v2-0-0'
 import { Route as ReleasesV100RouteImport } from './routes/releases.v1-0-0'
 import { Route as ReleasesV030RouteImport } from './routes/releases.v0-3-0'
@@ -129,6 +130,11 @@ const DocsIndexRoute = DocsIndexRouteImport.update({
 const BlogIndexRoute = BlogIndexRouteImport.update({
   id: '/blog/',
   path: '/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReleasesV220Route = ReleasesV220RouteImport.update({
+  id: '/releases/v2-2-0',
+  path: '/releases/v2-2-0',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReleasesV200Route = ReleasesV200RouteImport.update({
@@ -259,6 +265,7 @@ export interface FileRoutesByFullPath {
   '/releases/v0-3-0': typeof ReleasesV030Route
   '/releases/v1-0-0': typeof ReleasesV100Route
   '/releases/v2-0-0': typeof ReleasesV200Route
+  '/releases/v2-2-0': typeof ReleasesV220Route
   '/blog/': typeof BlogIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/examples/': typeof ExamplesIndexRoute
@@ -296,6 +303,7 @@ export interface FileRoutesByTo {
   '/releases/v0-3-0': typeof ReleasesV030Route
   '/releases/v1-0-0': typeof ReleasesV100Route
   '/releases/v2-0-0': typeof ReleasesV200Route
+  '/releases/v2-2-0': typeof ReleasesV220Route
   '/blog': typeof BlogIndexRoute
   '/docs': typeof DocsIndexRoute
   '/examples': typeof ExamplesIndexRoute
@@ -335,6 +343,7 @@ export interface FileRoutesById {
   '/releases/v0-3-0': typeof ReleasesV030Route
   '/releases/v1-0-0': typeof ReleasesV100Route
   '/releases/v2-0-0': typeof ReleasesV200Route
+  '/releases/v2-2-0': typeof ReleasesV220Route
   '/blog/': typeof BlogIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/examples/': typeof ExamplesIndexRoute
@@ -375,6 +384,7 @@ export interface FileRouteTypes {
     | '/releases/v0-3-0'
     | '/releases/v1-0-0'
     | '/releases/v2-0-0'
+    | '/releases/v2-2-0'
     | '/blog/'
     | '/docs/'
     | '/examples/'
@@ -412,6 +422,7 @@ export interface FileRouteTypes {
     | '/releases/v0-3-0'
     | '/releases/v1-0-0'
     | '/releases/v2-0-0'
+    | '/releases/v2-2-0'
     | '/blog'
     | '/docs'
     | '/examples'
@@ -450,6 +461,7 @@ export interface FileRouteTypes {
     | '/releases/v0-3-0'
     | '/releases/v1-0-0'
     | '/releases/v2-0-0'
+    | '/releases/v2-2-0'
     | '/blog/'
     | '/docs/'
     | '/examples/'
@@ -481,6 +493,7 @@ export interface RootRouteChildren {
   ReleasesV030Route: typeof ReleasesV030Route
   ReleasesV100Route: typeof ReleasesV100Route
   ReleasesV200Route: typeof ReleasesV200Route
+  ReleasesV220Route: typeof ReleasesV220Route
   BlogIndexRoute: typeof BlogIndexRoute
   ExamplesIndexRoute: typeof ExamplesIndexRoute
   ApiCronGenerateBlogDraftsRoute: typeof ApiCronGenerateBlogDraftsRoute
@@ -607,6 +620,13 @@ declare module '@tanstack/react-router' {
       path: '/blog'
       fullPath: '/blog/'
       preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/releases/v2-2-0': {
+      id: '/releases/v2-2-0'
+      path: '/releases/v2-2-0'
+      fullPath: '/releases/v2-2-0'
+      preLoaderRoute: typeof ReleasesV220RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/releases/v2-0-0': {
@@ -796,6 +816,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReleasesV030Route: ReleasesV030Route,
   ReleasesV100Route: ReleasesV100Route,
   ReleasesV200Route: ReleasesV200Route,
+  ReleasesV220Route: ReleasesV220Route,
   BlogIndexRoute: BlogIndexRoute,
   ExamplesIndexRoute: ExamplesIndexRoute,
   ApiCronGenerateBlogDraftsRoute: ApiCronGenerateBlogDraftsRoute,

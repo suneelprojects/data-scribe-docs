@@ -1,3 +1,9 @@
+import {
+  LATEST_PACKAGE_LABEL,
+  LATEST_PACKAGE_VERSION,
+  LATEST_RELEASE_PATH,
+} from "./package-release";
+
 export type NavItem = { title: string; url: string; badge?: string };
 export type NavGroup = { label: string; items: NavItem[] };
 
@@ -24,6 +30,7 @@ export const docsNav: NavGroup[] = [
     label: "Production v2",
     items: [
       { title: "Reusable Pipeline Recipes", url: "/docs/recipes", badge: "2.0" },
+      { title: "English number words", url: "/docs/recipes#number-words", badge: "2.2" },
       { title: "Analysis Ready", url: "/studio", badge: "2.0" },
       { title: "ML Ready", url: "/docs/recipes#readiness", badge: "2.0" },
       { title: "Power BI Ready", url: "/docs/recipes#readiness", badge: "2.0" },
@@ -53,7 +60,12 @@ export const docsNav: NavGroup[] = [
   {
     label: "Meta",
     items: [
-      { title: "v2.0.0 Current Release", url: "/releases/v2-0-0", badge: "Latest" },
+      {
+        title: `${LATEST_PACKAGE_LABEL} Current Release`,
+        url: LATEST_RELEASE_PATH,
+        badge: "Latest",
+      },
+      { title: "v2.0.0 Release Notes", url: "/releases/v2-0-0" },
       { title: "v1.0.0 Release Notes", url: "/releases/v1-0-0" },
       { title: "Roadmap", url: "/roadmap" },
       { title: "Changelog", url: "/changelog" },
@@ -65,7 +77,9 @@ export const docsNav: NavGroup[] = [
 ];
 
 export const versions = [
-  { label: "v2.0.0", value: "2.0.0", status: "latest" as const },
+  { label: LATEST_PACKAGE_LABEL, value: LATEST_PACKAGE_VERSION, status: "latest" as const },
+  { label: "v2.1.0", value: "2.1.0", status: "previous" as const },
+  { label: "v2.0.0", value: "2.0.0", status: "previous" as const },
   { label: "v1.4.1", value: "1.4.1", status: "previous" as const },
   { label: "v1.4.0", value: "1.4.0", status: "previous" as const },
   { label: "v1.0.0", value: "1.0.0", status: "previous" as const },
