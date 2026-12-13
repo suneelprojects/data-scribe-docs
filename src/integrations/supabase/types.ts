@@ -24,7 +24,7 @@ export type Database = {
           cta_text: string
           cta_url: string
           excerpt: string
-          faq: Json
+          faq: NonNullable<Json>
           id: string
           image_alt: string
           image_prompt: string
@@ -38,19 +38,20 @@ export type Database = {
           primary_keyword: string
           prompt_version: string | null
           published_at: string | null
-          quality_checks: Json
+          quality_checks: NonNullable<Json>
           quality_score: number
           scheduled_at: string | null
           search_intent: string
           secondary_keywords: string[]
           seo_score: number
           slug: string
-          source_items: Json
+          source_items: NonNullable<Json>
           status: string
           title: string
           updated_at: string
           updated_by_email: string
         }
+        ComputedFields: never
         Insert: {
           canonical_url?: string | null
           content_markdown: string
@@ -60,7 +61,7 @@ export type Database = {
           cta_text?: string
           cta_url?: string
           excerpt: string
-          faq?: Json
+          faq?: NonNullable<Json>
           id?: string
           image_alt?: string
           image_prompt?: string
@@ -74,14 +75,14 @@ export type Database = {
           primary_keyword: string
           prompt_version?: string | null
           published_at?: string | null
-          quality_checks?: Json
+          quality_checks?: NonNullable<Json>
           quality_score?: number
           scheduled_at?: string | null
           search_intent?: string
           secondary_keywords?: string[]
           seo_score?: number
           slug: string
-          source_items?: Json
+          source_items?: NonNullable<Json>
           status?: string
           title: string
           updated_at?: string
@@ -96,7 +97,7 @@ export type Database = {
           cta_text?: string
           cta_url?: string
           excerpt?: string
-          faq?: Json
+          faq?: NonNullable<Json>
           id?: string
           image_alt?: string
           image_prompt?: string
@@ -110,14 +111,14 @@ export type Database = {
           primary_keyword?: string
           prompt_version?: string | null
           published_at?: string | null
-          quality_checks?: Json
+          quality_checks?: NonNullable<Json>
           quality_score?: number
           scheduled_at?: string | null
           search_intent?: string
           secondary_keywords?: string[]
           seo_score?: number
           slug?: string
-          source_items?: Json
+          source_items?: NonNullable<Json>
           status?: string
           title?: string
           updated_at?: string
@@ -131,15 +132,16 @@ export type Database = {
           actor_email: string
           article_id: string | null
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: number
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_email: string
           article_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: number
         }
         Update: {
@@ -147,7 +149,7 @@ export type Database = {
           actor_email?: string
           article_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: number
         }
         Relationships: [
@@ -177,6 +179,7 @@ export type Database = {
           run_type: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           article_count?: number
           article_ids?: string[]
@@ -220,6 +223,7 @@ export type Database = {
           updated_at: string
           updated_by_email: string
         }
+        ComputedFields: never
         Insert: {
           daily_draft_count?: number
           default_author?: string
@@ -243,15 +247,16 @@ export type Database = {
           action: string
           actor_email: string
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: number
           post_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_email: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: number
           post_id?: string | null
         }
@@ -259,7 +264,7 @@ export type Database = {
           action?: string
           actor_email?: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: number
           post_id?: string | null
         }
@@ -285,6 +290,7 @@ export type Database = {
           token_expires_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           access_token: string
           created_at?: string
@@ -327,6 +333,7 @@ export type Database = {
           run_type: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -388,9 +395,9 @@ export type Database = {
           pillar: string
           prompt_version: string | null
           published_at: string | null
-          quality_checks: Json
+          quality_checks: NonNullable<Json>
           quality_score: number
-          reel_scenes: Json
+          reel_scenes: NonNullable<Json>
           render_job_id: string | null
           render_provider: string | null
           render_status: string | null
@@ -403,6 +410,7 @@ export type Database = {
           video_path: string | null
           video_url: string | null
         }
+        ComputedFields: never
         Insert: {
           caption: string
           created_at?: string
@@ -427,9 +435,9 @@ export type Database = {
           pillar: string
           prompt_version?: string | null
           published_at?: string | null
-          quality_checks?: Json
+          quality_checks?: NonNullable<Json>
           quality_score?: number
-          reel_scenes?: Json
+          reel_scenes?: NonNullable<Json>
           render_job_id?: string | null
           render_provider?: string | null
           render_status?: string | null
@@ -466,9 +474,9 @@ export type Database = {
           pillar?: string
           prompt_version?: string | null
           published_at?: string | null
-          quality_checks?: Json
+          quality_checks?: NonNullable<Json>
           quality_score?: number
-          reel_scenes?: Json
+          reel_scenes?: NonNullable<Json>
           render_job_id?: string | null
           render_provider?: string | null
           render_status?: string | null
@@ -501,6 +509,7 @@ export type Database = {
           updated_at: string
           updated_by_email: string
         }
+        ComputedFields: never
         Insert: {
           daily_draft_count?: number
           default_publish_time?: string
@@ -524,19 +533,20 @@ export type Database = {
       package_analytics_cache: {
         Row: {
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           package: string
           refreshed_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          data: Json
+          data: NonNullable<Json>
           package: string
           refreshed_at?: string
         }
         Update: {
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           package?: string
           refreshed_at?: string
         }
@@ -549,6 +559,7 @@ export type Database = {
           package: string
           recorded_at: string
         }
+        ComputedFields: never
         Insert: {
           day: string
           downloads?: number
@@ -587,12 +598,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -616,11 +627,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -641,11 +652,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -666,11 +677,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -683,11 +694,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
