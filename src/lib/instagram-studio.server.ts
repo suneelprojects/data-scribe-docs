@@ -413,7 +413,7 @@ async function instagramAudit(
   postId: string | null,
   action: string,
   actorEmail: string,
-  details: Json = {},
+  details: NonNullable<Json> = {},
 ) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { error } = await supabaseAdmin.from("instagram_audit_log").insert({
@@ -977,7 +977,7 @@ export async function generateInstagramDraft(options: {
         image_prompt: generatedPost.image_prompt.trim(),
         image_alt: generatedPost.image_alt.trim(),
         quality_score: evaluated.qualityScore,
-        quality_checks: evaluated.qualityChecks as unknown as Json,
+        quality_checks: evaluated.qualityChecks as unknown as NonNullable<Json>,
         model: usedFallbackCopy ? FALLBACK_COPY_MODEL : CONTENT_MODEL,
         image_model: usedFallbackCopy ? FALLBACK_IMAGE_MODEL : IMAGE_MODEL,
         prompt_version: promptVersion,
@@ -1238,7 +1238,7 @@ export async function saveInstagramPost(input: InstagramPostInput, claims: unkno
       image_prompt: input.image_prompt.trim(),
       image_alt: input.image_alt.trim(),
       quality_score: evaluated.qualityScore,
-      quality_checks: evaluated.qualityChecks as unknown as Json,
+      quality_checks: evaluated.qualityChecks as unknown as NonNullable<Json>,
       status: "draft",
       scheduled_at: null,
       meta_creation_id: null,

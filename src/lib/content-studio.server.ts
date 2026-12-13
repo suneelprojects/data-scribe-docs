@@ -462,7 +462,7 @@ async function audit(
   articleId: string | null,
   action: string,
   actorEmail: string,
-  details: Json = {},
+  details: NonNullable<Json> = {},
 ) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { error } = await supabaseAdmin.from("content_audit_log").insert({
@@ -630,11 +630,11 @@ export async function generateDrafts(options: {
         slug,
         canonical_url: `${SITE_URL}/blog/${slug}`,
         internal_links: article.internal_links.filter(validInternalLink),
-        faq: article.faq as unknown as Json,
-        source_items: article.source_items as unknown as Json,
+        faq: article.faq as unknown as NonNullable<Json>,
+        source_items: article.source_items as unknown as NonNullable<Json>,
         seo_score: evaluated.seoScore,
         quality_score: evaluated.qualityScore,
-        quality_checks: evaluated.qualityChecks as unknown as Json,
+        quality_checks: evaluated.qualityChecks as unknown as NonNullable<Json>,
         model: generated.model,
         prompt_version: PROMPT_VERSION,
         created_by_email: options.actorEmail,
@@ -739,16 +739,16 @@ export async function saveArticle(input: ContentArticleInput, claims: unknown) {
     canonical_url: input.canonical_url?.trim() || `${SITE_URL}/blog/${slug}`,
     og_title: input.og_title.trim(),
     og_description: input.og_description.trim(),
-    faq: input.faq as unknown as Json,
+    faq: input.faq as unknown as NonNullable<Json>,
     internal_links: input.internal_links.filter(validInternalLink),
     image_prompt: input.image_prompt.trim(),
     image_alt: input.image_alt.trim(),
     cta_text: input.cta_text.trim(),
     cta_url: validInternalLink(input.cta_url) ? input.cta_url : "/docs/quickstart",
-    source_items: input.source_items as unknown as Json,
+    source_items: input.source_items as unknown as NonNullable<Json>,
     seo_score: evaluated.seoScore,
     quality_score: evaluated.qualityScore,
-    quality_checks: evaluated.qualityChecks as unknown as Json,
+    quality_checks: evaluated.qualityChecks as unknown as NonNullable<Json>,
     updated_by_email: adminEmail,
   };
   const { data, error } = await supabaseAdmin
