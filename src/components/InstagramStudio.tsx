@@ -165,7 +165,7 @@ export function InstagramStudio() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-2 text-sm font-semibold">
-                <BookOpen className="h-4 w-4 text-blue-500" /> Daily Python Learning
+                <BookOpen className="h-4 w-4 text-blue-500" /> EazyDataFix Feature Series
               </span>
               <span
                 className={cn(
@@ -184,9 +184,9 @@ export function InstagramStudio() {
               Four automatic posts every day at 07:00, 12:30, 18:00 and 23:00 IST
             </h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-              Tutorials, tips, tricks, common mistakes, ecosystem maps and practical mini-guides are
-              generated as original branded 4:5 educational posters and published to @eazydatafix
-              automatically at each slot. No review or approval step is required — each date and
+              Each post presents one real EazyDataFix feature: a data problem, a short before/after
+              example, the benefit and a link to eazydatafix.com. Posts are generated as branded 4:5
+              feature posters and published to @eazydatafix automatically at each slot. No review or approval step is required — each date and
               time slot is posted exactly once, even if the job retries.
             </p>
           </div>
@@ -211,8 +211,8 @@ export function InstagramStudio() {
                 <Sparkles className="h-4 w-4 text-pink-500" /> Generate one Instagram draft
               </div>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                AI rotates education, tips, memes, quotes, community and occasional product content,
-                then creates a branded 4:5 poster. Manual generations are saved as drafts for exceptional
+                Without a direction, AI writes about one EazyDataFix feature and creates a branded
+                4:5 feature poster. Manual generations are saved as drafts for exceptional
                 use; the four daily slots publish on their own.
               </p>
             </div>
@@ -498,9 +498,14 @@ function InstagramPostCard({
         <div className="text-[11px] font-medium uppercase tracking-wider text-pink-600 dark:text-pink-400">
           Static post · {post.pillar}
         </div>
-        {post.pillar === "Daily Python Learning" && (
+        {post.pillar === "EazyDataFix Feature" && (
           <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-1 text-[10px] font-semibold text-blue-700 dark:text-blue-300">
-            <Zap className="h-3 w-3" /> Automatic daily slot post
+            <Zap className="h-3 w-3" /> Feature series post
+          </div>
+        )}
+        {post.pillar === "Daily Python Learning" && (
+          <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-slate-500/10 px-2 py-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+            Earlier Python series (retired)
           </div>
         )}
         <h3 className="mt-2 line-clamp-2 text-sm font-semibold leading-5">{post.hook}</h3>

@@ -9,6 +9,16 @@ import {
   type InstagramQualityCheck,
 } from "./instagram-studio.types";
 import { fallbackPosterBytes } from "./instagram-fallback-posters";
+import {
+  FEATURE_POSTS,
+  FEATURE_SERIES_LIBRARY_VERSION,
+  FEATURE_SERIES_PILLAR,
+  FEATURE_SERIES_PROMPT_VERSION,
+  buildFallbackFeaturePost,
+  featureDirection,
+  featureForSlot,
+  type FeaturePost,
+} from "./instagram-feature-series";
 
 type PostRow = Database["public"]["Tables"]["instagram_posts"]["Row"];
 type CredentialRow = Database["public"]["Tables"]["instagram_credentials"]["Row"];
@@ -19,474 +29,27 @@ const FACEBOOK_GRAPH_URL = `https://graph.facebook.com/${GRAPH_VERSION}`;
 const CONTENT_MODEL = process.env["OPENAI_CONTENT_MODEL"]?.trim() || "gpt-5.6";
 const IMAGE_MODEL = process.env["OPENAI_IMAGE_MODEL"]?.trim() || "gpt-image-2";
 const PROMPT_VERSION = "instagram-v3-product-v1-4";
-const DAILY_EDUCATION_PROMPT_VERSION = "instagram-python-daily-v3-rich-fallback";
+const FALLBACK_COPY_MODEL = "built-in-features-v1";
+const FALLBACK_IMAGE_MODEL = "built-in-feature-posters-v1";
 const STORAGE_BUCKET = "instagram-media";
 const PREVIEW_URL_TTL_SECONDS = 60 * 60;
 const META_FETCH_URL_TTL_SECONDS = 60 * 60;
-const DAILY_EDUCATION_PILLAR = "Daily Python Learning";
-
-const DAILY_EDUCATION_TOPICS = [
-  "Python foundations and mental models",
-  "lists, tuples, sets and dictionaries",
-  "functions, arguments and return values",
-  "comprehensions and expressive Python",
-  "exceptions, debugging and common mistakes",
-  "iterators, generators and memory-aware patterns",
-  "files, paths, JSON and CSV handling",
-  "object-oriented Python in practical projects",
-  "useful standard-library modules",
-  "NumPy essentials for data work",
-  "pandas tips for cleaner analysis",
-  "visualization with Matplotlib and Seaborn",
-  "testing, type hints and maintainable Python",
-  "Python automation for repetitive work",
-] as const;
-
-type FallbackLesson = {
-  hook: string;
-  caption: string;
-  title: string;
-  subtitle: string;
-  points: Array<{ label: string; outcome: string }>;
-};
-
-const FALLBACK_LESSONS: FallbackLesson[] = [
-  {
-    hook: "A Python variable is a label, not a box holding the value",
-    caption:
-      "Think of a Python variable as a name pointing to an object. Assigning b = a does not always create a fresh copy; both names can point to the same mutable object. That is why changing b may appear to change a too. Use copy() for a shallow copy, or deepcopy() when nested mutable values must be independent. The takeaway: before copying data, ask whether you are copying a value or only another reference.",
-    title: "Names Point to Objects",
-    subtitle: "The mental model behind assignment",
-    points: [
-      { label: "Assign", outcome: "A name points to an object" },
-      { label: "Alias", outcome: "Two names may share one object" },
-      { label: "Mutate", outcome: "Shared objects reflect changes" },
-      { label: "Copy", outcome: "Create an independent container" },
-      { label: "Check", outcome: "Use id() to inspect identity" },
-    ],
-  },
-  {
-    hook: "Mutable and immutable objects explain many Python surprises",
-    caption:
-      "Lists, dictionaries and sets are mutable: their contents can change without creating a new container. Integers, strings and tuples are immutable: an apparent change creates a different object. This distinction explains aliasing, function side effects and why tuples can sometimes be dictionary keys. Practical habit: treat shared mutable objects carefully, especially when passing them into functions.",
-    title: "Mutable vs Immutable",
-    subtitle: "Predict what can change in place",
-    points: [
-      { label: "List", outcome: "Mutable collection" },
-      { label: "Dictionary", outcome: "Mutable key-value mapping" },
-      { label: "Set", outcome: "Mutable unique collection" },
-      { label: "String", outcome: "Immutable text value" },
-      { label: "Tuple", outcome: "Immutable container" },
-    ],
-  },
-  {
-    hook: "Python truthiness can make conditions shorter and clearer",
-    caption:
-      "Python treats empty strings, empty collections, zero and None as falsy. Most non-empty values are truthy. So instead of writing if len(items) > 0, write if items. Use explicit checks when the distinction matters: value is None is different from not value, because zero and an empty string are also falsy. The takeaway: use truthiness for presence, and explicit comparisons for meaning.",
-    title: "Truthiness Made Clear",
-    subtitle: "Short conditions without hidden mistakes",
-    points: [
-      { label: "Empty", outcome: "Usually evaluates to False" },
-      { label: "Non-empty", outcome: "Usually evaluates to True" },
-      { label: "None", outcome: "Check with is None" },
-      { label: "Zero", outcome: "Falsy but still a value" },
-      { label: "Intent", outcome: "Choose the clearest condition" },
-    ],
-  },
-  {
-    hook: "Use == for values and is for object identity in Python",
-    caption:
-      "The == operator asks whether two values are equal. The is operator asks whether both names point to the exact same object. Use is for singleton checks such as value is None. Do not use is to compare strings, numbers or lists; implementation details can make that appear to work and then fail elsewhere. Simple rule: equality for data, identity for object sameness.",
-    title: "Equality vs Identity",
-    subtitle: "Choose == and is correctly",
-    points: [
-      { label: "==", outcome: "Compares values" },
-      { label: "is", outcome: "Compares identity" },
-      { label: "None", outcome: "Use is None" },
-      { label: "Strings", outcome: "Compare using ==" },
-      { label: "Rule", outcome: "Data equality is not identity" },
-    ],
-  },
-  {
-    hook: "Choose a list for change and a tuple for a fixed record",
-    caption:
-      "Lists and tuples both preserve order, but they communicate different intent. Choose a list when items will be added, removed or updated. Choose a tuple for a fixed group such as coordinates or a database-like record. Tuples can also be hashable when all their items are hashable. Good code does not only work; its data structure tells the reader what is allowed to change.",
-    title: "List or Tuple?",
-    subtitle: "Let the structure express intent",
-    points: [
-      { label: "List", outcome: "Designed for updates" },
-      { label: "Tuple", outcome: "Represents a fixed group" },
-      { label: "Order", outcome: "Both preserve position" },
-      { label: "Methods", outcome: "Lists offer mutation tools" },
-      { label: "Intent", outcome: "Choose by expected change" },
-    ],
-  },
-  {
-    hook: "A set is the clean Python tool for uniqueness and membership",
-    caption:
-      "Use a set when you care about unique values or fast membership checks, not position. Converting a list to a set removes duplicates, but it should not be used when the original order must be preserved. Sets also make comparisons expressive through union, intersection and difference. Practical habit: use a list for ordered results and a set for tracking what has already been seen.",
-    title: "Think in Sets",
-    subtitle: "Uniqueness and membership made simple",
-    points: [
-      { label: "Unique", outcome: "Duplicates are removed" },
-      { label: "Membership", outcome: "Check whether a value exists" },
-      { label: "Union", outcome: "Combine distinct values" },
-      { label: "Intersection", outcome: "Keep shared values" },
-      { label: "Order", outcome: "Do not rely on positions" },
-    ],
-  },
-  {
-    hook: "dict.get() handles optional dictionary keys without noise",
-    caption:
-      "Accessing data[key] raises KeyError when the key is missing. data.get(key) returns None, or a default you provide, which is useful for optional fields. But do not hide required-data problems with defaults everywhere. Use square brackets when a key must exist; use get() when absence is expected and meaningful. The best access style documents whether the field is required or optional.",
-    title: "Safer Dictionary Access",
-    subtitle: "Required keys versus optional keys",
-    points: [
-      { label: "data[key]", outcome: "Required key access" },
-      { label: "data.get", outcome: "Optional key access" },
-      { label: "Default", outcome: "Choose an explicit fallback" },
-      { label: "KeyError", outcome: "Signals missing required data" },
-      { label: "Intent", outcome: "Make absence meaningful" },
-    ],
-  },
-  {
-    hook: "A comprehension is useful only while the idea stays readable",
-    caption:
-      "List comprehensions are excellent for a simple transform, filter or both: [x * 2 for x in values if x > 0]. When conditions become nested or side effects appear, a normal loop is easier to debug and maintain. Avoid compressing an entire workflow into one line. The takeaway: comprehensions should reduce ceremony, not reduce understanding.",
-    title: "Readable Comprehensions",
-    subtitle: "Compact code without cleverness",
-    points: [
-      { label: "Transform", outcome: "Create a derived value" },
-      { label: "Filter", outcome: "Keep matching items" },
-      { label: "Combine", outcome: "Use one clear condition" },
-      { label: "Complex", outcome: "Switch back to a loop" },
-      { label: "Goal", outcome: "Optimize for readability" },
-    ],
-  },
-  {
-    hook: "Never use a mutable object as a Python default argument",
-    caption:
-      "Default argument values are created once when the function is defined, not every time it is called. That means def add(item, items=[]) can reuse the same list across calls. Use None as the default, then create a new list inside the function. This tiny rule prevents state from leaking between calls and removes one of Python's most famous surprises.",
-    title: "Safe Default Arguments",
-    subtitle: "Stop state leaking across calls",
-    points: [
-      { label: "Created", outcome: "Defaults are evaluated once" },
-      { label: "Risk", outcome: "Mutable state is reused" },
-      { label: "Use None", outcome: "Signal no value supplied" },
-      { label: "Create", outcome: "Build a fresh object inside" },
-      { label: "Result", outcome: "Calls stay independent" },
-    ],
-  },
-  {
-    hook: "*args and **kwargs collect different kinds of arguments",
-    caption:
-      "Inside a function, *args collects extra positional arguments into a tuple, while **kwargs collects extra named arguments into a dictionary. They are useful for wrappers and flexible APIs, but a clear explicit signature is better when the accepted inputs are known. Flexibility should not make a function mysterious. Use them when forwarding or truly collecting variable inputs.",
-    title: "args and kwargs",
-    subtitle: "Flexible inputs with clear intent",
-    points: [
-      { label: "*args", outcome: "Extra positional values" },
-      { label: "**kwargs", outcome: "Extra named values" },
-      { label: "Type", outcome: "Tuple and dictionary" },
-      { label: "Use", outcome: "Wrappers and flexible APIs" },
-      { label: "Prefer", outcome: "Explicit parameters when known" },
-    ],
-  },
-  {
-    hook: "print() displays a value; return sends it back to the caller",
-    caption:
-      "Printing is useful while learning and debugging, but it does not make a result reusable. return hands a value back to the caller, where it can be stored, tested or passed to another function. A function with no explicit return gives None. Practical habit: return the result from reusable logic and let the outermost layer decide whether to print it.",
-    title: "Print vs Return",
-    subtitle: "Display output or produce a result",
-    points: [
-      { label: "print", outcome: "Displays information" },
-      { label: "return", outcome: "Produces a reusable value" },
-      { label: "Caller", outcome: "Receives the returned result" },
-      { label: "No return", outcome: "Python returns None" },
-      { label: "Design", outcome: "Separate logic from display" },
-    ],
-  },
-  {
-    hook: "Pure functions make Python logic easier to test and trust",
-    caption:
-      "A pure function depends on its inputs and returns a result without secretly changing outside state. Not every function can be pure, but calculations and transformations often can. Passing dependencies explicitly makes tests simpler and behaviour predictable. Keep file access, database calls and printing near the edges; keep core transformations focused on inputs and outputs.",
-    title: "Prefer Pure Functions",
-    subtitle: "Predictable inputs and outputs",
-    points: [
-      { label: "Input", outcome: "Dependencies are explicit" },
-      { label: "Output", outcome: "Return the computed result" },
-      { label: "State", outcome: "Avoid hidden mutation" },
-      { label: "Tests", outcome: "Assertions become simple" },
-      { label: "Edges", outcome: "Keep I/O outside the core" },
-    ],
-  },
-  {
-    hook: "Catch the exception you can actually handle in Python",
-    caption:
-      "A broad except Exception can hide programming mistakes and make debugging harder. Catch specific exceptions such as ValueError or FileNotFoundError, then provide a meaningful recovery or message. Keep the try block small so you know which operation failed. If you cannot recover responsibly, let the error propagate rather than pretending everything succeeded.",
-    title: "Narrow Exception Handling",
-    subtitle: "Recover without hiding real bugs",
-    points: [
-      { label: "Catch", outcome: "Use a specific exception" },
-      { label: "Try block", outcome: "Keep the risky code small" },
-      { label: "Recover", outcome: "Handle only known outcomes" },
-      { label: "Message", outcome: "Explain the useful context" },
-      { label: "Unknown", outcome: "Allow unexpected bugs to surface" },
-    ],
-  },
-  {
-    hook: "Use logging when a message must survive beyond your terminal",
-    caption:
-      "print() is convenient for a quick check, but logging gives levels, timestamps and configurable destinations. Use debug for diagnostic detail, info for normal milestones, warning for unusual but recoverable events, and error for failed operations. Log context that helps investigation, but never log passwords, tokens or sensitive user data.",
-    title: "Logging That Helps",
-    subtitle: "Useful signals without sensitive noise",
-    points: [
-      { label: "DEBUG", outcome: "Detailed diagnostics" },
-      { label: "INFO", outcome: "Normal milestones" },
-      { label: "WARNING", outcome: "Recoverable concern" },
-      { label: "ERROR", outcome: "Operation failed" },
-      { label: "Safety", outcome: "Never log secrets" },
-    ],
-  },
-  {
-    hook: "Generators produce Python values lazily, one at a time",
-    caption:
-      "A generator uses yield to produce the next value only when requested. This is useful for large files, streams and pipelines where building the entire result in memory is unnecessary. A generator is consumed as you iterate, so convert it to a list only when you truly need all values at once. Think sequence behaviour without sequence storage.",
-    title: "Generators Are Lazy",
-    subtitle: "Produce values only when requested",
-    points: [
-      { label: "yield", outcome: "Produces the next value" },
-      { label: "Lazy", outcome: "Work happens on demand" },
-      { label: "Memory", outcome: "Avoid storing every result" },
-      { label: "Iterate", outcome: "Consume values in sequence" },
-      { label: "Reuse", outcome: "Create a new generator again" },
-    ],
-  },
-  {
-    hook: "enumerate() and zip() remove manual indexing from loops",
-    caption:
-      "Use enumerate(items) when you need both the position and the value. Use zip(names, scores) when related sequences should be processed together. These tools express the relationship directly and avoid fragile index arithmetic. Remember that zip stops at the shortest input by default, so validate lengths when missing pairs would be a data problem.",
-    title: "Cleaner Python Loops",
-    subtitle: "Use enumerate and zip",
-    points: [
-      { label: "enumerate", outcome: "Index plus value" },
-      { label: "zip", outcome: "Pair related sequences" },
-      { label: "Clarity", outcome: "Remove manual counters" },
-      { label: "Length", outcome: "Zip stops at the shortest" },
-      { label: "Validate", outcome: "Check missing pairs when needed" },
-    ],
-  },
-  {
-    hook: "A context manager closes files even when an error occurs",
-    caption:
-      "The with statement manages setup and cleanup for you. With open(path) as file ensures the file is closed when the block ends, including when an exception occurs. Context managers also appear in locks, database transactions and temporary resources. Use them whenever a resource has a clear acquire-and-release lifecycle.",
-    title: "Use Context Managers",
-    subtitle: "Reliable setup and cleanup",
-    points: [
-      { label: "with", outcome: "Defines a managed scope" },
-      { label: "Open", outcome: "Acquire the resource" },
-      { label: "Block", outcome: "Perform the required work" },
-      { label: "Exit", outcome: "Cleanup happens reliably" },
-      { label: "Use", outcome: "Files, locks and transactions" },
-    ],
-  },
-  {
-    hook: "pathlib makes file paths readable across operating systems",
-    caption:
-      "Instead of building paths with manual slashes, use pathlib.Path and the / operator: Path('data') / 'sales.csv'. Path objects can test existence, create folders, inspect suffixes and iterate through files. This keeps path logic readable and portable between Windows, macOS and Linux. Treat a path as a structured object, not a fragile string.",
-    title: "Modern Paths with pathlib",
-    subtitle: "Portable file handling in Python",
-    points: [
-      { label: "Path", outcome: "Represent a filesystem location" },
-      { label: "/", outcome: "Join path components" },
-      { label: "exists", outcome: "Check before reading" },
-      { label: "suffix", outcome: "Inspect the file type" },
-      { label: "Portable", outcome: "Avoid manual separators" },
-    ],
-  },
-  {
-    hook: "JSON and CSV solve different data-exchange problems",
-    caption:
-      "CSV is simple tabular text: rows and columns, usually without nested structure or strong types. JSON represents objects, arrays and nested relationships. Use the csv module for row-oriented files and json for structured API-like data. Always open text files with an explicit encoding, and validate required fields instead of assuming every incoming file is clean.",
-    title: "JSON vs CSV",
-    subtitle: "Choose by the shape of data",
-    points: [
-      { label: "CSV", outcome: "Flat rows and columns" },
-      { label: "JSON", outcome: "Nested objects and arrays" },
-      { label: "Types", outcome: "Validate after loading" },
-      { label: "Encoding", outcome: "Open text explicitly" },
-      { label: "Schema", outcome: "Check required fields" },
-    ],
-  },
-  {
-    hook: "A dataclass removes boilerplate from simple Python records",
-    caption:
-      "Use @dataclass when a class mainly stores related values. Python can generate the initializer, representation and equality behaviour, while type hints document the fields. Add methods when the record owns useful behaviour, but avoid turning every dictionary into a class. Dataclasses work best when the data has a stable, meaningful shape.",
-    title: "Practical Dataclasses",
-    subtitle: "Clear records with less boilerplate",
-    points: [
-      { label: "Fields", outcome: "Declare named values" },
-      { label: "Init", outcome: "Generated automatically" },
-      { label: "repr", outcome: "Readable object display" },
-      { label: "Types", outcome: "Document field intent" },
-      { label: "Use", outcome: "Stable record-like data" },
-    ],
-  },
-  {
-    hook: "NumPy vectorization expresses array work without Python loops",
-    caption:
-      "NumPy operations such as values * 2 or values.mean() apply across arrays using concise array semantics. The goal is not merely fewer lines; it is expressing the calculation at the data level. Confirm shapes before combining arrays because broadcasting can produce valid but unintended results. Read shape errors as clues about how dimensions align.",
-    title: "Vectorized NumPy Thinking",
-    subtitle: "Operate on arrays as arrays",
-    points: [
-      { label: "Array", outcome: "One typed data structure" },
-      { label: "Vectorize", outcome: "Apply operations across values" },
-      { label: "Shape", outcome: "Inspect dimensions first" },
-      { label: "Broadcast", outcome: "Align compatible dimensions" },
-      { label: "Check", outcome: "Verify the resulting shape" },
-    ],
-  },
-  {
-    hook: "In pandas, .loc uses labels while .iloc uses positions",
-    caption:
-      "Use df.loc[row_labels, column_labels] when selecting by index or column names. Use df.iloc[row_positions, column_positions] for integer positions. The end label in a .loc slice is included, while normal positional slicing with .iloc excludes the stop position. Choosing explicitly prevents subtle mistakes when an index happens to contain integers.",
-    title: "pandas loc vs iloc",
-    subtitle: "Labels and positions are different",
-    points: [
-      { label: ".loc", outcome: "Select using labels" },
-      { label: ".iloc", outcome: "Select using positions" },
-      { label: "Columns", outcome: "Specify both axes clearly" },
-      { label: "Slices", outcome: "Label end can be included" },
-      { label: "Habit", outcome: "Be explicit about intent" },
-    ],
-  },
-  {
-    hook: "Missing data needs a reason before it needs a fill value",
-    caption:
-      "Before filling nulls, ask why the value is missing and what the column means. Zero, an empty string, the median and 'Unknown' all encode different assumptions. Inspect missingness by column and by group, then choose an action that preserves meaning. Keep the original data or record the transformation so the decision can be reviewed later.",
-    title: "Handle Missing Data Carefully",
-    subtitle: "Understand absence before filling it",
-    points: [
-      { label: "Measure", outcome: "Count missing values" },
-      { label: "Explain", outcome: "Investigate why they are absent" },
-      { label: "Choose", outcome: "Use a meaningful action" },
-      { label: "Validate", outcome: "Check downstream impact" },
-      { label: "Record", outcome: "Keep the transformation visible" },
-    ],
-  },
-  {
-    hook: "pandas groupby follows split, apply and combine",
-    caption:
-      "A groupby operation splits rows into groups, applies an aggregation or transformation, and combines the results. Use named aggregation when producing several metrics so the output columns stay clear. Before trusting the result, check whether missing group keys were excluded and whether each row belongs to the group you intended.",
-    title: "Understand pandas groupby",
-    subtitle: "Split, apply and combine",
-    points: [
-      { label: "Split", outcome: "Form groups from keys" },
-      { label: "Apply", outcome: "Aggregate or transform" },
-      { label: "Combine", outcome: "Build the result table" },
-      { label: "Name", outcome: "Use clear output columns" },
-      { label: "Validate", outcome: "Check keys and row counts" },
-    ],
-  },
-  {
-    hook: "A good pandas merge begins by stating the expected row count",
-    caption:
-      "Before merging, identify the join keys and whether each side is one-to-one, one-to-many or many-to-many. Use validate= in pandas merge when possible, then compare row counts and unmatched keys. Duplicate keys can multiply rows without raising an obvious error. A successful merge is not one that runs; it is one whose relationships match your expectation.",
-    title: "Safer pandas Merges",
-    subtitle: "Validate keys before trusting rows",
-    points: [
-      { label: "Keys", outcome: "Identify the join columns" },
-      { label: "Cardinality", outcome: "State the relationship" },
-      { label: "validate", outcome: "Enforce the expectation" },
-      { label: "Rows", outcome: "Compare counts before and after" },
-      { label: "Unmatched", outcome: "Inspect missing keys" },
-    ],
-  },
-  {
-    hook: "Create Matplotlib figures explicitly for predictable charts",
-    caption:
-      "Use fig, ax = plt.subplots() and draw through ax methods such as ax.plot and ax.set_title. This object-oriented style is clearer when a figure contains multiple plots or is created inside a function. Label axes, choose an appropriate scale and use tight_layout before saving. The chart should communicate the data without depending on hidden notebook state.",
-    title: "Reliable Matplotlib Figures",
-    subtitle: "Build charts through fig and ax",
-    points: [
-      { label: "Figure", outcome: "Owns the complete canvas" },
-      { label: "Axes", outcome: "Owns one plotting area" },
-      { label: "Labels", outcome: "Explain units and meaning" },
-      { label: "Layout", outcome: "Prevent clipped elements" },
-      { label: "Save", outcome: "Export from the figure" },
-    ],
-  },
-  {
-    hook: "Type hints document intent; tests verify actual behaviour",
-    caption:
-      "Type hints help editors, reviewers and static checkers understand what a function expects and returns, but Python does not enforce them automatically at runtime. Tests execute examples and verify behaviour. Use both: annotations for a clearer contract, and focused tests for important outcomes, edge cases and known failures.",
-    title: "Types and Tests",
-    subtitle: "Documentation plus behavioural evidence",
-    points: [
-      { label: "Hints", outcome: "Describe expected types" },
-      { label: "Checker", outcome: "Find mismatches before runtime" },
-      { label: "Tests", outcome: "Execute expected behaviour" },
-      { label: "Edges", outcome: "Cover boundaries and failures" },
-      { label: "Together", outcome: "Improve confidence and clarity" },
-    ],
-  },
-  {
-    hook: "A useful unit test checks behaviour, not implementation details",
-    caption:
-      "Test a function through its public inputs and outputs. A strong test has a clear arrangement, one meaningful action and assertions that explain the expected result. Avoid tests that break only because internal variable names changed. Include normal cases, boundary cases and failure behaviour that matters to the user of the function.",
-    title: "Tests That Survive Refactoring",
-    subtitle: "Verify outcomes instead of internals",
-    points: [
-      { label: "Arrange", outcome: "Prepare the input state" },
-      { label: "Act", outcome: "Run one behaviour" },
-      { label: "Assert", outcome: "Check the meaningful result" },
-      { label: "Boundary", outcome: "Cover edge conditions" },
-      { label: "Contract", outcome: "Test the public interface" },
-    ],
-  },
-  {
-    hook: "Dry-run data changes before replacing the trusted dataset",
-    caption:
-      "Data cleaning is safer when proposed changes can be inspected before they are applied. Profile the input, preview conversions and replacements, review warnings, then validate the output against explicit expectations. Keep a change log so another person can understand what happened. EazyDataFix follows this auditable pattern through dry-run previews and structured reports.",
-    title: "Preview Before You Change",
-    subtitle: "Build trust into data cleaning",
-    points: [
-      { label: "Profile", outcome: "Understand the input" },
-      { label: "Preview", outcome: "Inspect proposed changes" },
-      { label: "Review", outcome: "Check warnings and impact" },
-      { label: "Validate", outcome: "Test the expected output" },
-      { label: "Record", outcome: "Keep an auditable change log" },
-    ],
-  },
-  {
-    hook: "Validate DataFrame assumptions before the analysis begins",
-    caption:
-      "Many analysis errors start with an unstated assumption: a key should be unique, a date should parse, or an amount should be non-negative. Turn those expectations into checks before calculating results. Validate required columns, types, ranges, uniqueness and relationships. Early validation turns silent data problems into clear, actionable failures.",
-    title: "Validate Data Assumptions",
-    subtitle: "Fail clearly before results drift",
-    points: [
-      { label: "Columns", outcome: "Require the expected fields" },
-      { label: "Types", outcome: "Confirm usable representations" },
-      { label: "Ranges", outcome: "Reject impossible values" },
-      { label: "Keys", outcome: "Check uniqueness" },
-      { label: "Links", outcome: "Validate relationships" },
-    ],
-  },
-];
-
 const EAZYDATAFIX_FACTS = `
-Verified EazyDataFix facts:
-- EazyDataFix v2.0.0 is an MIT-licensed Python package for reusable, reviewable data preparation with recipes, audit evidence, quality, cleaning and validation workflows.
-- The product direction is EazyDataFix Data Studio: upload, scan, review proposed changes and export trusted data. The current public Studio is a browser-local CSV preview.
-- It accepts CSV, Excel, JSON, Parquet and pandas.DataFrame inputs.
-- edf.analysis_ready_with_report() provides before/after scores, changes, warnings and validation evidence.
-- edf.ml_ready() creates leakage-safe train/test inputs and a reusable preprocessing artifact; it does not train a model.
-- edf.powerbi_ready() validates field types, keys and relationships and prepares model inputs; it does not create PBIX dashboards.
-- edf.run() composes profiling, quality assessment, controlled cleaning and deterministic EDA.
-- edf.fix() supports dry-run previews, per-column cleaning rules, a proposed dataset and a structured change log.
-- edf.prepare_with_report() supports controlled conversion, normalization and outlier actions with changes and warnings.
-- edf.infer_schema() and edf.validate_contract() support reusable data contracts and validation rules.
-- Never claim it executes faster than pandas. Discuss reduced repetitive coding, visible changes and reproducible workflows.
-- Never invent users, customers, testimonials, benchmarks, percentages, time saved or performance results.
+Verified EazyDataFix facts (README for v${FEATURE_SERIES_LIBRARY_VERSION}, the current stable release):
+- EazyDataFix v${FEATURE_SERIES_LIBRARY_VERSION} is a free, MIT-licensed, open-source Python library (pip install eazydatafix, Python 3.10-3.13) for cleaning messy pandas DataFrames, CSV, Excel and JSON files for analysis and Power BI. Parquet needs the optional parquet extra.
+- edf.profile() describes structure, columns, types and memory use. edf.assess() scores data quality (completeness, uniqueness, validity, consistency, accuracy, timeliness) and returns validations and recommendations.
+- edf.fix() applies controlled, configurable cleaning: column names and text whitespace, declared missing-value markers, safe conversions and configured duplicate removal, with an optional dry run (FixConfig(dry_run=True)) exposing a proposed dataset and a change log.
+- The core is deterministic and does not require an LLM or an API key.
+- edf.PipelineRecipe with explicit edf.ColumnRule rules can be saved as JSON (YAML needs the yaml extra), previewed, applied and replayed on new files. Preview does not modify the source file. on_error is reject, preserve or quarantine for invalid values.
+- Column rules handle declared values only: currency_symbols=("₹",) with thousands separators, declared decimal/thousands separators, explicit day-first date formats such as %d/%m/%Y, and string identifiers that keep leading zeroes.
+- v2.2: number_words="en" is an opt-in for English whole-number words ("forty thousand" becomes 40000). It does NOT parse lakh or crore words, mixed forms or misspellings. category_mapping is an explicit, caller-approved mapping; it is NOT automatic typo guessing.
+- edf.analysis_ready_with_report() returns prepared data with before/after scores, changes, warnings and validations.
+- edf.ml_ready() requires an explicit target, splits before fitting learned transformations and returns a training-only preprocessing artifact reusable for inference. It does NOT train or evaluate a model.
+- edf.powerbi_ready() validates field types, keys and relationship cardinality, can generate a date table and exports CSV/Excel plus a readiness report. It does NOT create .pbix files, dashboards, visuals or measures.
+- Validity checks cover GSTIN, PAN, Aadhaar and Indian PIN codes. They are validity checks only, never official identity verification.
+- Reports: Console, HTML, Excel, CSV, JSON and Markdown; PDF reports and PNG charts need the optional reports extra.
+- There are no paid plans, tiers or pricing for the library. Never mention pricing.
+- Never claim it executes faster than pandas. Never invent users, customers, testimonials, benchmarks, percentages, time saved or performance results. Never describe a feature that is not listed here.
 `;
 
 type GeneratedInstagramPost = {
@@ -519,77 +82,68 @@ type InstagramContentPlan = {
   requireCta: boolean;
 };
 
-const CONTENT_ROTATION: Record<number, InstagramContentPlan> = {
-  0: {
+/** Base plan for the automated feature series and for manual drafts without a direction. */
+const FEATURE_SERIES_PLAN = {
+  format: "product",
+  pillar: FEATURE_SERIES_PILLAR,
+  captionGuide:
+    "Write 300-1,100 characters in short paragraphs: the real data problem, a simple before/after example, the practical benefit, then one clear call to action to try or install EazyDataFix (pip install eazydatafix) or read the docs at eazydatafix.com.",
+  usePublishedArticle: false,
+  requireCta: true,
+} as const satisfies Omit<InstagramContentPlan, "direction">;
+
+/**
+ * Formats an admin can still request explicitly for an exceptional manual draft.
+ * The automated slots never use these: they always use FEATURE_SERIES_PLAN.
+ */
+const MANUAL_DIRECTED_PLANS = {
+  product: {
     format: "product",
     pillar: "EazyDataFix in practice",
     direction:
-      "Show one practical EazyDataFix capability through a real data-workflow problem. Keep the promotion useful and restrained.",
-    captionGuide: "Write 250-1,000 characters and finish with a soft CTA to eazydatafix.com.",
+      "Show one practical EazyDataFix capability through a real data-workflow problem, with an accurate before/after example.",
+    captionGuide: "Write 250-1,000 characters and finish with a clear CTA to eazydatafix.com.",
     usePublishedArticle: true,
     requireCta: true,
   },
-  1: {
+  education: {
     format: "education",
     pillar: "Data clarity",
     direction:
-      "Teach one accurate, broadly useful data-analysis or data-quality concept without turning the post into a product advertisement.",
+      "Explain one accurate data-quality concept and connect it to how EazyDataFix handles it.",
     captionGuide:
-      "Write 220-900 characters with one concrete example and one practical takeaway. Do not force a CTA or product mention.",
+      "Write 220-900 characters with one concrete example and one practical takeaway.",
     usePublishedArticle: false,
     requireCta: false,
   },
-  2: {
-    format: "meme",
-    pillar: "Analyst life meme",
-    direction:
-      "Create an original, good-natured and highly relatable data-analyst meme about messy data, spreadsheets, debugging or stakeholder requests. Never mock a protected group or a real person.",
-    captionGuide:
-      "Write 80-450 characters. Let the joke breathe, add one relatable observation and do not include a sales CTA.",
-    usePublishedArticle: false,
-    requireCta: false,
-  },
-  3: {
+  "quick-tip": {
     format: "quick-tip",
     pillar: "Data quick tip",
     direction:
-      "Give one immediately useful data-analysis, Python, pandas or data-quality tip that a learner can apply today.",
-    captionGuide:
-      "Write 160-700 characters with a clear action or mini checklist. Do not force a product mention or CTA.",
+      "Give one immediately useful data-preparation tip that uses a real EazyDataFix capability.",
+    captionGuide: "Write 160-700 characters with a clear action or mini checklist.",
     usePublishedArticle: false,
     requireCta: false,
   },
-  4: {
-    format: "quote",
-    pillar: "Data mindset",
-    direction:
-      "Write one original, memorable quote about data thinking, evidence, curiosity or clean analysis. Do not attribute it to another person.",
-    captionGuide:
-      "Write 80-500 characters with the original quote first and a brief reflection. No sales CTA.",
-    usePublishedArticle: false,
-    requireCta: false,
-  },
-  5: {
+  "problem-story": {
     format: "problem-story",
     pillar: "Data problem of the week",
     direction:
-      "Tell a short, realistic data-work problem and reveal the lesson. Focus on the analyst's experience, not on selling software.",
-    captionGuide:
-      "Write 220-900 characters with a setup, consequence and practical lesson. Do not force a product CTA.",
+      "Tell a short, realistic data-work problem and show how a specific EazyDataFix feature addresses it. Do not invent customers or results.",
+    captionGuide: "Write 220-900 characters with a setup, consequence and practical lesson.",
     usePublishedArticle: false,
     requireCta: false,
   },
-  6: {
+  community: {
     format: "community",
     pillar: "Data community",
     direction:
-      "Start a thoughtful conversation or small data challenge for analysts and learners. Ask one genuine question without engagement bait.",
-    captionGuide:
-      "Write 100-550 characters and end with one specific discussion question. No sales CTA.",
+      "Start a thoughtful conversation about a real data-cleaning problem that EazyDataFix addresses. Ask one genuine question without engagement bait.",
+    captionGuide: "Write 100-550 characters and end with one specific discussion question.",
     usePublishedArticle: false,
     requireCta: false,
   },
-};
+} as const satisfies Record<string, InstagramContentPlan>;
 
 type OpenAITextPayload = {
   output?: Array<{ content?: Array<{ type?: string; text?: string }> }>;
@@ -630,7 +184,7 @@ const instagramPostSchema = {
   },
 } as const;
 
-const educationalInstagramPostSchema = {
+const featureInstagramPostSchema = {
   ...instagramPostSchema,
   required: [...instagramPostSchema.required, "poster_title", "poster_subtitle", "poster_points"],
   properties: {
@@ -639,8 +193,8 @@ const educationalInstagramPostSchema = {
     poster_subtitle: { type: "string" },
     poster_points: {
       type: "array",
-      minItems: 5,
-      maxItems: 7,
+      minItems: 3,
+      maxItems: 5,
       items: {
         type: "object",
         additionalProperties: false,
@@ -684,7 +238,8 @@ function evaluatePost(
 ) {
   const fullText = `${post.hook} ${post.caption}`;
   const plan = contentPlanForPillar(post.pillar);
-  const shortForm = plan?.format === "meme" || plan?.format === "quote";
+  // Historical meme and quote posts keep their shorter caption allowance when edited.
+  const shortForm = LEGACY_SHORT_FORM_PILLARS.has(post.pillar.trim().toLowerCase());
   const minimumCaptionLength = shortForm ? 80 : plan?.format === "community" ? 100 : 160;
   const unsupportedClaim =
     /\b(?:\d+(?:\.\d+)?\s*(?:x|times)\s+faster|saves?\s+\d+\s*(?:hours?|minutes?)|\d+%\s+(?:faster|better|less|more))\b/i.test(
@@ -812,89 +367,45 @@ function slotIndex(key: string) {
   return index < 0 ? 0 : index;
 }
 
-function dailyEducationTopic(date = istDate(), slot = 0) {
-  const dayNumber = Math.floor(dateOnlyUtc(date) / 86_400_000);
-  const cursor = dayNumber * INSTAGRAM_DAILY_SLOTS.length + slot;
-  return DAILY_EDUCATION_TOPICS[cursor % DAILY_EDUCATION_TOPICS.length];
-}
+const LEGACY_SHORT_FORM_PILLARS = new Set(["analyst life meme", "data mindset"]);
 
-function dateOnlyUtc(value: string) {
-  return Date.parse(`${value}T00:00:00.000Z`);
-}
-
-function istWeekdayIndex() {
-  const weekday = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Kolkata",
-    weekday: "short",
-  }).format(new Date());
-  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(weekday);
-}
-
-function contentPlanForPillar(pillar: string) {
+function contentPlanForPillar(pillar: string): InstagramContentPlan | undefined {
   const normalized = pillar.trim().toLowerCase();
-  return Object.values(CONTENT_ROTATION).find((plan) => plan.pillar.toLowerCase() === normalized);
+  if (normalized === FEATURE_SERIES_PILLAR.toLowerCase()) {
+    return { ...FEATURE_SERIES_PLAN, direction: "" };
+  }
+  return Object.values(MANUAL_DIRECTED_PLANS).find(
+    (plan) => plan.pillar.toLowerCase() === normalized,
+  );
 }
 
-function selectContentPlan(topic?: string): InstagramContentPlan {
-  const direction = topic?.trim();
-  if (!direction) return CONTENT_ROTATION[istWeekdayIndex()] ?? CONTENT_ROTATION[1];
+/** The plan every automated slot uses: one concrete EazyDataFix feature. */
+function featureSeriesPlan(feature: FeaturePost): InstagramContentPlan {
+  return { ...FEATURE_SERIES_PLAN, direction: featureDirection(feature) };
+}
 
+/** A feature for a manual draft without a direction; rotates so repeats are unlikely. */
+function manualFeature() {
+  const index = Math.floor(Date.now() / 60_000) % FEATURE_POSTS.length;
+  return { index, feature: FEATURE_POSTS[index] as FeaturePost };
+}
+
+/** Manual drafts only. An admin direction may ask for another format explicitly. */
+function selectDirectedPlan(direction: string): InstagramContentPlan {
   const lower = direction.toLowerCase();
-  const day = /\bmeme\b/.test(lower)
-    ? 2
-    : /\bquote\b|mindset/.test(lower)
-      ? 4
-      : /\btip\b|checklist|how[- ]to/.test(lower)
-        ? 3
-        : /\bquestion\b|challenge|community/.test(lower)
-          ? 6
-          : /eazydatafix|product|feature|tutorial/.test(lower)
-            ? 0
-            : /story|mistake|problem/.test(lower)
-              ? 5
-              : 1;
-  const base = CONTENT_ROTATION[day];
+  const base = /\btip\b|checklist|how[- ]to/.test(lower)
+    ? MANUAL_DIRECTED_PLANS["quick-tip"]
+    : /\bquestion\b|challenge|community/.test(lower)
+      ? MANUAL_DIRECTED_PLANS.community
+      : /story|mistake|problem/.test(lower)
+        ? MANUAL_DIRECTED_PLANS["problem-story"]
+        : /concept|explain|education/.test(lower)
+          ? MANUAL_DIRECTED_PLANS.education
+          : MANUAL_DIRECTED_PLANS.product;
   return {
     ...base,
     direction: `Follow this admin direction: ${direction}\n\n${base.direction}`,
     usePublishedArticle: false,
-  };
-}
-
-function dailyEducationPlan(date = istDate(), slot = 0): InstagramContentPlan {
-  return {
-    format: "education",
-    pillar: DAILY_EDUCATION_PILLAR,
-    direction: `Teach one genuinely useful lesson from ${dailyEducationTopic(date, slot)}. It must help Python learners or working developers immediately. Rotate tutorials, tips, tricks, comparisons, common mistakes, mini mental models and ecosystem maps. Prefer one focused idea over a broad generic list.`,
-    captionGuide:
-      "Write 300-1,100 characters. Explain the concept simply, include one accurate practical example or short code snippet in the caption, add one takeaway, and never add a sales pitch.",
-    usePublishedArticle: false,
-    requireCta: false,
-  };
-}
-
-function buildFallbackEducationPost(date: string, slot: number): GeneratedInstagramPost {
-  const dayNumber = Math.floor(dateOnlyUtc(date) / 86_400_000);
-  const cursor = dayNumber * INSTAGRAM_DAILY_SLOTS.length + slot;
-  const lesson = FALLBACK_LESSONS[cursor % FALLBACK_LESSONS.length];
-  return {
-    pillar: DAILY_EDUCATION_PILLAR,
-    hook: lesson.hook,
-    caption: lesson.caption,
-    hashtags: [
-      "Python",
-      "PythonTips",
-      "LearnPython",
-      "DataAnalytics",
-      "Programming",
-      "EazyDataFix",
-    ],
-    image_prompt:
-      "An original premium Python learning poster in deep navy and cyan, featuring geometric code-inspired shapes, strong hierarchy and generous spacing.",
-    image_alt: `${lesson.title}: a branded EazyDataFix daily Python learning poster.`,
-    poster_title: lesson.title,
-    poster_subtitle: lesson.subtitle,
-    poster_points: lesson.points,
   };
 }
 
@@ -916,7 +427,7 @@ async function instagramAudit(
 
 async function callOpenAIForPost(options: {
   topic?: string;
-  dailyEducation?: boolean;
+  featureSeries?: boolean;
   contentPlan: InstagramContentPlan;
   sourceArticle?: {
     title: string;
@@ -931,16 +442,14 @@ async function callOpenAIForPost(options: {
   const recent = options.recentPosts.map((post) => `- ${post.hook} | ${post.pillar}`).join("\n");
   const source = options.sourceArticle
     ? `Use this verified EazyDataFix article as the primary source:\nTitle: ${options.sourceArticle.title}\nKeyword: ${options.sourceArticle.primary_keyword}\nExcerpt: ${options.sourceArticle.excerpt}\nArticle body:\n${options.sourceArticle.content_markdown.slice(0, 7000)}`
-    : "No product article is required for this post. Use accurate, broadly accepted Python and data-analysis knowledge and avoid unsupported claims.";
-  const educationalPosterDirection = options.dailyEducation
+    : "No source article is supplied. Use only the verified EazyDataFix facts and the editorial direction below; do not add capabilities that are not listed.";
+  const featurePosterDirection = options.featureSeries
     ? `
-- This is the daily Python learning series, not a promotional post.
-- Make the lesson complete enough to be saved and revisited.
-- Return poster_title with 3-7 words and poster_subtitle with 4-10 words.
-- Return 5-7 poster_points. Each label must be 2-24 characters; each outcome must be 2-48 characters.
-- The points must form a clean concept map, comparison, sequence or cheat sheet similar to a premium educational infographic.
-- Keep every poster point factually accurate, visually scannable and understandable without reading the caption.
-- Avoid fragile version-specific claims unless the version is explicitly stated.
+- This post belongs to the EazyDataFix feature series: one concrete feature per post.
+- Return poster_title with 3-6 words naming the feature benefit and poster_subtitle with 4-9 words.
+- Return 3-5 poster_points. Each label must be 2-24 characters; each outcome must be 2-48 characters.
+- The points must state what the feature does, its benefit and, where relevant, its limit. Each must be accurate and understandable without the caption.
+- Use only API names, parameters and behaviour stated in the verified facts and the editorial direction. Never invent a function, parameter, output or number.
 - Do not copy wording, layout labels or branding from another creator's post.`
     : "";
   const response = await fetch("https://api.openai.com/v1/responses", {
@@ -953,7 +462,7 @@ async function callOpenAIForPost(options: {
       model: CONTENT_MODEL,
       store: false,
       max_output_tokens: 2500,
-      instructions: `You are the social content editor for EazyDataFix. Build a trustworthy, useful and human Instagram presence for data analysts and Python learners. The feed must not feel like a continuous advertisement. Return only the requested structured output. ${EAZYDATAFIX_FACTS}`,
+      instructions: `You are the social content editor for EazyDataFix, an open-source Python data-cleaning library. Every post presents one concrete, real EazyDataFix feature to data analysts through a real data problem, a short simple before/after example and its practical benefit. Be accurate, specific and plainly written. Never write generic Python or pandas tutorials, motivational quotes, memes, invented testimonials, invented performance or time savings, paid-plan or pricing claims, fake dashboards or any capability that is not in the verified facts. Return only the requested structured output. ${EAZYDATAFIX_FACTS}`,
       input: `${options.topic?.trim() ? `Admin direction: ${options.topic.trim()}\n` : ""}${source}
 
 Create one single-image Instagram post.
@@ -965,23 +474,23 @@ Create one single-image Instagram post.
 - Keep the caption natural, useful and easy to scan with short paragraphs.
 - Use four to eight focused hashtags. Return them without the # character.
 - Do not use fabricated numbers, testimonials, performance claims or engagement bait.
-- Mention EazyDataFix only when the assigned format is product or when it is genuinely necessary to answer the admin direction.
-- ${options.contentPlan.requireCta ? "Include one soft CTA to eazydatafix.com or the link in bio." : "Do not add eazydatafix.com, link-in-bio language or a sales CTA."}
+- Name EazyDataFix and the specific feature clearly. State honest limits where the verified facts list one.
+- ${options.contentPlan.requireCta ? "End with one clear CTA that includes eazydatafix.com: try it, install it with pip install eazydatafix, or read the docs." : "A CTA is optional; if you add one, point to eazydatafix.com."}
 - Do not repeat the same idea as these recent posts:\n${recent || "- No previous Instagram posts."}
-- The image prompt must describe the visual concept and artwork for a branded 4:5 EazyDataFix poster. Use deep navy, cyan, cobalt, white and restrained green accents. Match the assigned format: educational diagram for education/tips, witty conceptual scene for a meme, calm symbolic visual for a quote, narrative visual for a problem story, or a polished product concept for product content.
+- The image prompt must describe the visual concept and artwork for a branded 4:5 EazyDataFix poster. Use deep navy, cyan, cobalt, white and restrained green accents. Show the feature as a clean before/after data concept: a messy input on one side and a prepared output on the other. Never depict a fake dashboard, chart product or app screenshot.
 - Keep the lower section visually calm and low-detail for the headline. The image-generation step supplies the exact visible brand, category, headline and footer separately.
 - Do not request any additional readable words, logos, watermarks, UI screenshots or code text inside the artwork.
 - Image alt text must objectively describe the intended visual.
-${educationalPosterDirection}
+${featurePosterDirection}
 `,
       text: {
         format: {
           type: "json_schema",
-          name: options.dailyEducation
-            ? "eazydatafix_daily_python_post"
+          name: options.featureSeries
+            ? "eazydatafix_feature_post"
             : "eazydatafix_instagram_post",
           strict: true,
-          schema: options.dailyEducation ? educationalInstagramPostSchema : instagramPostSchema,
+          schema: options.featureSeries ? featureInstagramPostSchema : instagramPostSchema,
         },
       },
     }),
@@ -1007,7 +516,7 @@ async function generateImage(
     hook: string;
     pillar: string;
     format: InstagramContentFormat;
-    educationalLayout?: {
+    featureLayout?: {
       title: string;
       subtitle: string;
       points: Array<{ label: string; outcome: string }>;
@@ -1016,21 +525,21 @@ async function generateImage(
 ) {
   const apiKey = process.env["OPENAI_API_KEY"];
   if (!apiKey) throw new Error("OPENAI_API_KEY is not configured in Lovable Cloud.");
-  const educationalLayout = poster.educationalLayout;
-  const exactVisibleText = educationalLayout
+  const featureLayout = poster.featureLayout;
+  const exactVisibleText = featureLayout
     ? `
-REFERENCE-INSPIRED EDUCATIONAL LAYOUT:
-- Use an original, premium concept-map or cheat-sheet composition: a central Python/code hub connected to 5-7 color-coded learning rows.
-- Use a clean warm-white or very pale blue canvas, dark navy typography, cobalt connector lines and restrained cyan, green, amber and violet accents.
-- Make the title and subtitle dominant, then arrange every learning row with generous spacing and strong left-to-right reading order.
-- Do not imitate another creator's branding, portrait, watermark, engagement controls or exact composition.
-- Use simple original geometric/code symbols rather than third-party product logos.
+FEATURE POSTER LAYOUT:
+- Use an original, premium feature-card composition: title and subtitle at the top, a simple abstract before/after data illustration in the middle, then 3-5 clearly separated benefit rows.
+- Use a clean warm-white or very pale blue canvas, dark navy typography, cobalt accents and restrained cyan, green and amber highlights.
+- Make the title dominant and keep every row large and readable on a phone, with generous spacing and strong left-to-right reading order.
+- Do not draw dashboards, charts, app screenshots, third-party logos or another creator's branding.
 
 USE ONLY THESE EXACT VISIBLE TEXT STRINGS:
 - Brand: "EazyDataFix"
-- Title: "${educationalLayout.title}"
-- Subtitle: "${educationalLayout.subtitle}"
-${educationalLayout.points
+- Category: "EAZYDATAFIX FEATURE"
+- Title: "${featureLayout.title}"
+- Subtitle: "${featureLayout.subtitle}"
+${featureLayout.points
   .map((point, index) => `- Row ${index + 1}: "${point.label}" → "${point.outcome}"`)
   .join("\n")}
 - Footer: "eazydatafix.com"
@@ -1057,11 +566,11 @@ Spell every visible word exactly. Keep the headline large and readable. Do not i
 Create a complete premium vertical 4:5 EazyDataFix social poster for the ${poster.format.replace(/-/g, " ")} format.
 
 CONSISTENT BRAND SYSTEM:
-- Use the educational light concept-map layout when educational rows are supplied; otherwise use a deep midnight navy background with cyan, cobalt, white and restrained green accents.
+- Use the light feature-card layout when feature rows are supplied; otherwise use a deep midnight navy background with cyan, cobalt, white and restrained green accents.
 - Small clean EazyDataFix brand area at the top-left.
 - Visual storytelling occupies the upper and middle area.
 - Modern editorial typography, strong hierarchy, generous spacing and safe margins.
-- Premium educational design, not a generic corporate advertisement.
+- Premium, honest product-feature design: clear and informative, never a fake dashboard or hype advertisement.
 ${exactVisibleText}`,
       n: 1,
       size: IMAGE_MODEL === "gpt-image-2" ? "1024x1280" : "1024x1536",
@@ -1278,10 +787,18 @@ export async function generateInstagramDraft(options: {
 }) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const slot = options.runType.startsWith("slot_") ? slotIndex(options.runType) : 0;
-  const dailyEducation =
-    options.runType === "education_daily" || options.runType.startsWith("slot_");
   const runDate = options.runType === "manual" ? null : (options.runDate ?? istDate());
-  const promptVersion = dailyEducation ? DAILY_EDUCATION_PROMPT_VERSION : PROMPT_VERSION;
+  // Only a manual draft with an explicit admin direction leaves the feature series.
+  const adminDirection = options.runType === "manual" ? options.topic?.trim() : undefined;
+  // Automated slots always resolve to one curated feature for their date + slot key, so
+  // the OpenAI brief, the fallback caption and the fallback poster describe the same feature.
+  const selection = adminDirection
+    ? null
+    : runDate
+      ? featureForSlot(runDate, slot)
+      : manualFeature();
+  const featureSeries = selection !== null;
+  const promptVersion = featureSeries ? FEATURE_SERIES_PROMPT_VERSION : PROMPT_VERSION;
   let run: { id: string } | null = null;
   if (runDate) {
     const { data: existing, error: existingError } = await supabaseAdmin
@@ -1358,9 +875,9 @@ export async function generateInstagramDraft(options: {
 
   let postId: string | null = null;
   try {
-    const contentPlan = dailyEducation
-      ? dailyEducationPlan(runDate ?? undefined, slot)
-      : selectContentPlan(options.topic);
+    const contentPlan = selection
+      ? featureSeriesPlan(selection.feature)
+      : selectDirectedPlan(adminDirection ?? "");
     const [recentResult, usedSourcesResult] = await Promise.all([
       supabaseAdmin
         .from("instagram_posts")
@@ -1395,29 +912,36 @@ export async function generateInstagramDraft(options: {
     let generated: Awaited<ReturnType<typeof callOpenAIForPost>>;
     try {
       generated = await callOpenAIForPost({
-        topic: options.topic,
-        dailyEducation,
+        topic: adminDirection,
+        featureSeries,
         contentPlan,
         sourceArticle,
         recentPosts: recentResult.data ?? [],
       });
     } catch (error) {
-      if (!dailyEducation || !runDate) throw error;
+      if (!selection || !runDate) throw error;
       usedFallbackCopy = true;
       console.warn(
-        "[instagram-studio] OpenAI copy unavailable; using the reviewed built-in lesson",
+        "[instagram-studio] OpenAI copy unavailable; using the curated feature copy",
         error,
       );
       generated = {
-        post: buildFallbackEducationPost(runDate, slot),
+        post: buildFallbackFeaturePost(selection.feature),
         inputTokens: null,
         outputTokens: null,
       };
     }
-    const generatedPost = { ...generated.post, pillar: contentPlan.pillar };
-    const evaluated = evaluatePost(generatedPost as InstagramPost);
-    if (dailyEducation && evaluated.qualityScore < 80) {
-      throw new Error("Daily education post did not meet the draft quality gate.");
+    let generatedPost: GeneratedInstagramPost = { ...generated.post, pillar: contentPlan.pillar };
+    let evaluated = evaluatePost(generatedPost as InstagramPost);
+    if (selection && runDate && !usedFallbackCopy && evaluated.qualityScore < 80) {
+      // An automated post that misses the gate is replaced by the curated copy for the SAME feature.
+      console.warn("[instagram-studio] generated feature copy missed the quality gate; using curated copy");
+      usedFallbackCopy = true;
+      generatedPost = buildFallbackFeaturePost(selection.feature);
+      evaluated = evaluatePost(generatedPost as InstagramPost);
+    }
+    if (featureSeries && evaluated.qualityScore < 80) {
+      throw new Error("Feature post did not meet the quality gate.");
     }
     const posterPoints = (generatedPost.poster_points ?? []).slice(0, 7).map((point) => ({
       label: point.label
@@ -1437,8 +961,8 @@ export async function generateInstagramDraft(options: {
       ?.replace(/["\n\r]/g, "")
       .trim()
       .slice(0, 90);
-    if (dailyEducation && (!posterTitle || !posterSubtitle || posterPoints.length < 5)) {
-      throw new Error("Daily education poster did not contain enough scannable learning points.");
+    if (featureSeries && (!posterTitle || !posterSubtitle || posterPoints.length < 3)) {
+      throw new Error("Feature poster did not contain enough scannable feature points.");
     }
     const { data: inserted, error: insertError } = await supabaseAdmin
       .from("instagram_posts")
@@ -1454,8 +978,8 @@ export async function generateInstagramDraft(options: {
         image_alt: generatedPost.image_alt.trim(),
         quality_score: evaluated.qualityScore,
         quality_checks: evaluated.qualityChecks as unknown as Json,
-        model: usedFallbackCopy ? "built-in-lessons-v1" : CONTENT_MODEL,
-        image_model: usedFallbackCopy ? "built-in-infographics-v2" : IMAGE_MODEL,
+        model: usedFallbackCopy ? FALLBACK_COPY_MODEL : CONTENT_MODEL,
+        image_model: usedFallbackCopy ? FALLBACK_IMAGE_MODEL : IMAGE_MODEL,
         prompt_version: promptVersion,
         created_by_email: options.actorEmail,
         updated_by_email: options.actorEmail,
@@ -1468,33 +992,62 @@ export async function generateInstagramDraft(options: {
 
     let usedFallbackImage = usedFallbackCopy;
     let imageBytes: Uint8Array;
-    if (usedFallbackCopy) {
-      imageBytes = fallbackPosterBytes(runDate ?? istDate(), slot);
+    // Set when the stored copy must be replaced so that caption and poster stay on one record.
+    let curatedCopy: {
+      hook: string;
+      caption: string;
+      hashtags: string[];
+      image_prompt: string;
+      image_alt: string;
+      quality_score: number;
+      quality_checks: NonNullable<Json>;
+      model: string;
+      image_model: string;
+    } | null = null;
+    if (usedFallbackCopy && selection) {
+      imageBytes = fallbackPosterBytes(selection.index);
     } else {
       try {
         imageBytes = await generateImage(generatedPost.image_prompt, {
           hook: generatedPost.hook,
           pillar: contentPlan.pillar,
           format: contentPlan.format,
-          educationalLayout:
-            dailyEducation && posterTitle && posterSubtitle
+          featureLayout:
+            featureSeries && posterTitle && posterSubtitle
               ? { title: posterTitle, subtitle: posterSubtitle, points: posterPoints }
               : undefined,
         });
       } catch (error) {
-        if (!dailyEducation) throw error;
-        usedFallbackImage = true;
+        if (!selection || !runDate) throw error;
         console.warn(
-          "[instagram-studio] OpenAI image unavailable; using the branded built-in poster",
+          "[instagram-studio] OpenAI image unavailable; using the curated feature poster and its matching copy",
           error,
         );
-        imageBytes = fallbackPosterBytes(runDate ?? istDate(), slot);
+        // The built-in poster carries its own title, example and points. Switch the caption to
+        // the same curated record so the image can never describe a different feature or example.
+        usedFallbackImage = true;
+        usedFallbackCopy = true;
+        const curated: GeneratedInstagramPost = buildFallbackFeaturePost(selection.feature);
+        const curatedEvaluation = evaluatePost(curated as InstagramPost);
+        curatedCopy = {
+          hook: curated.hook,
+          caption: curated.caption,
+          hashtags: curatedEvaluation.hashtags,
+          image_prompt: curated.image_prompt,
+          image_alt: curated.image_alt,
+          quality_score: curatedEvaluation.qualityScore,
+          quality_checks: curatedEvaluation.qualityChecks as unknown as NonNullable<Json>,
+          model: FALLBACK_COPY_MODEL,
+          image_model: FALLBACK_IMAGE_MODEL,
+        };
+        imageBytes = fallbackPosterBytes(selection.index);
       }
     }
     const image = await uploadPostImage(postId, imageBytes);
     const { data: completedPost, error: updateError } = await supabaseAdmin
       .from("instagram_posts")
       .update({
+        ...(curatedCopy ?? {}),
         image_path: image.path,
         image_url: null,
         // Slot posts are auto-approved and published immediately; manual drafts wait for an editor.
@@ -1514,8 +1067,8 @@ export async function generateInstagramDraft(options: {
         status: "completed",
         post_count: 1,
         post_ids: [postId],
-        model: usedFallbackCopy ? "built-in-lessons-v1" : CONTENT_MODEL,
-        image_model: usedFallbackImage ? "built-in-infographics-v2" : IMAGE_MODEL,
+        model: usedFallbackCopy ? FALLBACK_COPY_MODEL : CONTENT_MODEL,
+        image_model: usedFallbackImage ? FALLBACK_IMAGE_MODEL : IMAGE_MODEL,
         input_tokens: generated.inputTokens,
         output_tokens: generated.outputTokens,
         completed_at: new Date().toISOString(),
@@ -1527,6 +1080,7 @@ export async function generateInstagramDraft(options: {
       auto_publish: Boolean(options.autoPublish),
       fallback_copy: usedFallbackCopy,
       fallback_image: usedFallbackImage,
+      feature_id: selection?.feature.id ?? null,
     });
 
     let published = false;
@@ -1547,8 +1101,8 @@ export async function generateInstagramDraft(options: {
       postIds: [postId],
       published,
       publishError,
-      model: usedFallbackCopy ? "built-in-lessons-v1" : CONTENT_MODEL,
-      imageModel: usedFallbackImage ? "built-in-infographics-v2" : IMAGE_MODEL,
+      model: usedFallbackCopy ? FALLBACK_COPY_MODEL : CONTENT_MODEL,
+      imageModel: usedFallbackImage ? FALLBACK_IMAGE_MODEL : IMAGE_MODEL,
       promptVersion,
       post: normalizePost(completedPost, previewUrl),
     };

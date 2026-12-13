@@ -20,7 +20,7 @@ For Instagram Studio, also apply:
 supabase/migrations/20260816190000_instagram_studio.sql
 ```
 
-This adds the Instagram draft queue, generation and audit history, service-role-only token storage and settings. Keep the `instagram-media` bucket private. The server creates one-hour signed URLs for admin previews and creates a fresh signed URL immediately before Meta fetches an approved image. Signed URLs are not persisted in the database. Browser users cannot query the Instagram tables or credentials directly.
+This adds the Instagram draft queue, generation and audit history, service-role-only token storage and settings. Keep the `instagram-media` bucket private. The server creates one-hour signed URLs for admin previews and creates a fresh signed URL immediately before Meta fetches an image for publishing. Signed URLs are not persisted in the database. Browser users cannot query the Instagram tables or credentials directly.
 
 If the managed migration runner rejects the `storage.buckets` statement, create a private bucket named `instagram-media` through the storage dashboard. The application stores server-generated JPEG posts in this bucket.
 
@@ -67,15 +67,31 @@ Create a GitHub Actions repository secret named `CONTENT_CRON_SECRET` with the e
 
 The endpoint is idempotent by India calendar date, so retries do not create a second daily batch.
 
-The Instagram workflow uses the same GitHub `CONTENT_CRON_SECRET`. It runs every 30 minutes and calls `/api/cron/instagram-studio-tick`. The server:
+The Instagram workflow uses the same GitHub `CONTENT_CRON_SECRET`. It calls `/api/cron/instagram-studio-tick` at the four posting times, and the server decides what is due in Asia/Kolkata time, independent of the runner's timezone. The server:
 
-- Prepares at most one Python education post per India calendar date after 08:00 IST
-- Rotates useful Python tutorials, tips, tricks, mental models, common mistakes, ecosystem maps and practical mini-guides
-- Generates an original 4:5 concept-map or cheat-sheet poster with exact learning rows and EazyDataFix branding
-- Saves that education post as a Draft for manual review and approval
-- Keeps every Instagram post behind the same edit → approve → schedule or publish flow
-- Publishes every due Scheduled item and records the Meta permalink
+- Publishes four EazyDataFix feature posts every day at 07:00, 12:30, 18:00 and 23:00 IST
+- Presents exactly one real EazyDataFix feature per post: a data problem, a short before/after example, the benefit and a call to action to try, install or read the docs at eazydatafix.com
+- Picks the feature for each slot from the curated records in `src/lib/instagram-feature-series.ts`, keyed by India calendar date and slot, so consecutive slots cover different features
+- Generates the caption and a branded 4:5 feature poster with OpenAI, restricted to the verified facts for that feature
+- Publishes the post to `@eazydatafix` automatically, with no review or approval step, and records the Meta permalink
+- Creates each date and slot at most once. A retry never generates a second post for the same slot; it only finishes publishing an unpublished one
+- Also catches up any earlier slot of the same day that was missed, and publishes any manually Scheduled item that is due
 - Verifies and refreshes the long-lived Instagram token server-side
+
+The automated feed does not post generic Python tutorials, quotes or memes. Earlier **Daily Python Learning** posts remain in the history under that label and are never reused.
+
+### Offline fallback
+
+If OpenAI copy is unavailable, the slot uses the curated caption for the same feature. If OpenAI image generation is unavailable, the slot uses the pre-rendered poster for that feature and switches the caption to the same curated record, so the image and caption always describe one feature and one example.
+
+The fallback posters in `src/assets/instagram-fallback/` and the lookup in `src/lib/instagram-fallback-posters.ts` are generated from the feature records. After editing a record, regenerate both and run the checks:
+
+```text
+node scripts/generate-instagram-fallback-posters.mjs
+bun test scripts/instagram-feature-series.test.ts
+```
+
+The generator needs ImageMagick and either `rsvg-convert` or `inkscape`.
 
 ## 5. First production check
 
@@ -92,12 +108,11 @@ Publication requires an SEO score of at least 70 and a quality score of at least
 
 1. Open the Instagram tab inside `/admin/content-studio`.
 2. Click **Verify connection** and confirm the connected account is `@eazydatafix`.
-3. Generate one draft and wait for its 4:5 image.
+3. Generate one manual draft and wait for its 4:5 image.
 4. Edit the hook, caption, hashtags, image prompt and alt text as needed, then save.
-5. Approve a post only after it reaches a quality score of at least 80.
+5. Check that it reaches a quality score of at least 80.
 6. Publish the first post manually and confirm the returned Instagram permalink opens.
-7. Schedule a later approved post and confirm the 30-minute workflow publishes it.
 
-For the daily education flow, dispatch `instagram-content-studio.yml` once. Confirm exactly one **Daily Python Learning** post is created with status **Draft**. Review it, make any edits, then approve and schedule or publish it manually. A draft must reach a quality score of at least 80 before approval.
+For the automatic feature series, dispatch `instagram-content-studio.yml` once after a posting time has passed. Confirm one **EazyDataFix Feature** post exists for each slot already due that day, that each is **Published** with a permalink, and that dispatching again creates no additional posts. An automatic post must reach a quality score of at least 80; otherwise the slot uses the curated copy for the same feature.
 
-Editing approved or scheduled copy returns the post to Draft so it must pass human approval again. Tokens and app secrets are never returned to the browser or written to logs. Private media is exposed only through short-lived signed URLs created by the server.
+Manual drafts stay available for exceptional use: generate a draft, edit it, regenerate its image, publish it now or archive it. Tokens and app secrets are never returned to the browser or written to logs. Private media is exposed only through short-lived signed URLs created by the server.
