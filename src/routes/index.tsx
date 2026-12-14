@@ -21,6 +21,7 @@ import {
   WandSparkles,
 } from "lucide-react";
 import { InstallChip } from "@/components/InstallChip";
+import { LATEST_PACKAGE_LABEL, LATEST_RELEASE_PATH } from "@/content/package-release";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -37,8 +38,7 @@ export const Route = createFileRoute("/")({
       },
       {
         property: "og:description",
-        content:
-          "EazyDataFix 2.0 turns explicit rules into reusable, reviewable data-preparation pipelines.",
+        content: `EazyDataFix ${LATEST_PACKAGE_LABEL} turns explicit rules into reusable, reviewable data-preparation pipelines.`,
       },
     ],
     links: [{ rel: "canonical", href: "https://eazydatafix.com/" }],
@@ -166,7 +166,7 @@ function Home() {
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-300/10 px-3 py-1.5 text-xs font-medium text-cyan-100">
               <Sparkles className="h-3.5 w-3.5" />
-              EazyDataFix v2.0.0 · Reusable preparation recipes
+              EazyDataFix {LATEST_PACKAGE_LABEL} · Reusable preparation recipes
             </div>
             <h1 className="mt-7 max-w-2xl text-4xl font-semibold tracking-[-0.045em] sm:text-5xl lg:text-6xl lg:leading-[1.04]">
               Messy files in.
@@ -233,7 +233,7 @@ function Home() {
       <section className="border-b border-border bg-muted/25">
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-px px-4 py-6 sm:grid-cols-4 sm:px-6">
           {[
-            ["v2.0.0", "Latest stable release"],
+            [LATEST_PACKAGE_LABEL, "Latest stable release"],
             ["3.10–3.13", "Python verified"],
             ["JSON · YAML", "Versioned recipes"],
             ["MIT", "Open-source core"],
@@ -250,7 +250,7 @@ function Home() {
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[0.82fr_1.18fr] lg:items-center">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/10 px-3 py-1.5 text-xs font-medium text-accent">
-              <Workflow className="h-3.5 w-3.5" /> New in v2.0.0
+              <Workflow className="h-3.5 w-3.5" /> Latest stable · {LATEST_PACKAGE_LABEL}
             </div>
             <h2 className="mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
               Turn one careful cleanup into a reusable pipeline.
@@ -265,6 +265,7 @@ function Home() {
                 "Preserve, reject or quarantine invalid values",
                 "Source and recipe integrity checks",
                 "Shared evidence across Analysis, ML and Power BI",
+                'Opt-in English number words with ColumnRule(number_words="en")',
               ].map((item) => (
                 <div key={item} className="flex items-start gap-2.5 text-sm">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> {item}
@@ -279,7 +280,7 @@ function Home() {
                 Read the recipe guide <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                to="/releases/v2-0-0"
+                to={LATEST_RELEASE_PATH}
                 className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
               >
                 View release notes <ChevronRight className="h-4 w-4" />

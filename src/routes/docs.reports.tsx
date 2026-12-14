@@ -26,7 +26,9 @@ function Page() {
         <h2 id="exports">Supported exports</h2>
         <p>
           <code>edf.assess()</code> returns an <code>AssessmentReport</code> with file-based export
-          methods for HTML, JSON, Markdown, CSV, Excel and PDF.
+          methods for HTML, JSON, Markdown, CSV, Excel and PDF. Since v2.1.0, PDF needs{" "}
+          <code>pip install &quot;eazydatafix[reports]&quot;</code>. The other formats stay in{" "}
+          <code>pip install eazydatafix</code>.
         </p>
         <CodeBlock
           code={`import eazydatafix as edf

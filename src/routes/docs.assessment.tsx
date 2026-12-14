@@ -71,8 +71,9 @@ if score < 80:
 
         <h2 id="exporting">Exporting</h2>
         <p>
-          Export methods write directly to a file. Reports support HTML, JSON, Markdown, CSV, Excel
-          and PDF.
+          Export methods write directly to a file. Reports support HTML, JSON, Markdown, CSV and
+          Excel from <code>pip install eazydatafix</code>. PDF needs{" "}
+          <code>pip install &quot;eazydatafix[reports]&quot;</code>.
         </p>
         <CodeBlock
           code={`report.to_html("quality.html")

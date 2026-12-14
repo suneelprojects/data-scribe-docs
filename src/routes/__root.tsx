@@ -11,6 +11,7 @@ import { useEffect, useMemo, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { LATEST_PACKAGE_LABEL } from "@/content/package-release";
 import { ThemeProvider } from "@/lib/theme";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -98,8 +99,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       {
         property: "og:description",
-        content:
-          "EazyDataFix 2.0 turns explicit rules into reusable, reviewable data-preparation pipelines.",
+        content: `EazyDataFix ${LATEST_PACKAGE_LABEL} turns explicit rules into reusable, reviewable data-preparation pipelines.`,
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -109,8 +109,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       {
         name: "twitter:description",
-        content:
-          "Reusable, reviewable data preparation backed by the open-source EazyDataFix v2.0.0 engine.",
+        content: `Reusable, reviewable data preparation backed by the open-source EazyDataFix ${LATEST_PACKAGE_LABEL} engine.`,
       },
     ],
     links: [

@@ -1,17 +1,26 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CodeBlock } from "@/components/CodeBlock";
 import { DocPageHeader } from "@/components/DocPageHeader";
+import {
+  LATEST_PACKAGE_LABEL,
+  LATEST_RELEASE_PATH,
+  NUMBER_WORDS_EXAMPLE,
+  PIP_INSTALL_COMMAND,
+} from "@/content/package-release";
 
 export const Route = createFileRoute("/docs/recipes")({
   head: () => ({
     meta: [
-      { title: "Reusable Pipeline Recipes — EazyDataFix 2.0" },
+      { title: `Reusable Pipeline Recipes — EazyDataFix ${LATEST_PACKAGE_LABEL}` },
       {
         name: "description",
         content:
           "Create versioned JSON or YAML preparation recipes, preview changes and safely replay reviewed EazyDataFix pipelines.",
       },
-      { property: "og:title", content: "Reusable Pipeline Recipes — EazyDataFix 2.0" },
+      {
+        property: "og:title",
+        content: `Reusable Pipeline Recipes — EazyDataFix ${LATEST_PACKAGE_LABEL}`,
+      },
       {
         property: "og:description",
         content:
@@ -76,19 +85,20 @@ function RecipesGuide() {
       <DocPageHeader
         breadcrumbs={[{ label: "Docs", to: "/docs" }, { label: "Pipeline Recipes" }]}
         title="Reusable Pipeline Recipes"
-        description="EazyDataFix 2.0 lets you save explicit preparation rules, inspect a preview and replay the reviewed workflow on future files."
+        description={`${LATEST_PACKAGE_LABEL} lets you save explicit preparation rules, inspect a preview and replay the reviewed workflow on future files.`}
       />
       <div id="doc-content" className="prose-doc">
-        <h2 id="install">Install v2.0.0</h2>
+        <h2 id="install">Install</h2>
         <CodeBlock
-          code="pip install --upgrade eazydatafix==2.0.0"
+          code={PIP_INSTALL_COMMAND}
           language="bash"
           filename="terminal"
           showActions={false}
         />
         <p>
-          For YAML recipes, install the optional extra with{" "}
-          <code>pip install &quot;eazydatafix[yaml]==2.0.0&quot;</code>.
+          {LATEST_PACKAGE_LABEL} is the current stable release. For YAML recipes, install the
+          optional extra with <code>pip install &quot;eazydatafix[yaml]&quot;</code>. PDF reports
+          and charts use <code>pip install &quot;eazydatafix[reports]&quot;</code>.
         </p>
 
         <h2 id="define">1. Define explicit rules</h2>
@@ -120,7 +130,7 @@ function RecipesGuide() {
             <tbody className="divide-y divide-border">
               {[
                 ["string", "pandas string", "Preserve identifiers and leading zeroes"],
-                ["integer", "nullable Int64", "Reject fractional values and overflow"],
+                ["integer", "nullable Int64", 'Reject fractions; optional number_words="en"'],
                 ["number", "nullable Float64", "Declare separators, currency and percentages"],
                 ["boolean", "nullable boolean", "Convert true/false, yes/no, y/n and 1/0"],
                 ["datetime", "pandas datetime", "Require an explicit format or ISO8601"],
@@ -135,6 +145,28 @@ function RecipesGuide() {
             </tbody>
           </table>
         </div>
+
+        <h2 id="number-words">English number words</h2>
+        <p>
+          Added in v2.2.0. Set <code>number_words=&quot;en&quot;</code> on an integer or number
+          column to accept English cardinal whole numbers next to digits and configured currency
+          text. With the rule below, <code>40000</code>, <code>₹40,000</code>,{" "}
+          <code>forty thousand</code> and the explicitly mapped typo <code>fourthy thousabd</code>{" "}
+          all become <code>40000</code>. <code>fourty thosand</code> is not mapped, so{" "}
+          <code>on_error=&quot;quarantine&quot;</code> keeps that row out of the applied table and
+          retains it as evidence. Nothing silently becomes zero.
+        </p>
+        <p>
+          The mapping is a caller-approved rule, not a spelling correction. Parsing is off unless
+          you opt in, adds no dependencies, and does not understand lakh, crore, ordinals, decimal
+          words or mixed forms such as <code>40 thousand</code>. Unknown phrases use the same
+          failure policy as other invalid numbers.
+        </p>
+        <CodeBlock
+          code={NUMBER_WORDS_EXAMPLE}
+          filename="number_words_pipeline.py"
+          showLineNumbers
+        />
 
         <h2 id="failure-policies">Choose what invalid conversions do</h2>
         <ul>
@@ -176,7 +208,8 @@ function RecipesGuide() {
           execution remain future work.
         </p>
         <p>
-          See the <Link to="/releases/v2-0-0">v2.0.0 release notes</Link> or browse the{" "}
+          See the <Link to={LATEST_RELEASE_PATH}>{LATEST_PACKAGE_LABEL} release notes</Link> or
+          browse the{" "}
           <a
             href="https://github.com/suneelprojects/eazydatafix/blob/main/docs/pipeline_recipes.md"
             target="_blank"

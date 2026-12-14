@@ -10,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import { InstallChip } from "@/components/InstallChip";
+import { LATEST_PACKAGE_LABEL } from "@/content/package-release";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -81,7 +82,7 @@ const plans = [
       "Install the production engine and integrate deterministic readiness workflows in your own code.",
     icon: Code2,
     features: [
-      "EazyDataFix v2.0.0",
+      `EazyDataFix ${LATEST_PACKAGE_LABEL}`,
       "Analysis Ready workflow",
       "Leakage-safe ML Ready workflow",
       "Power BI Ready workflow",
@@ -255,7 +256,7 @@ function Pricing() {
             {[
               [
                 "Is the public Studio the full SaaS?",
-                "No. It is a working browser preview for CSV. The v2.0.0 Python engine adds reusable recipes and review plans to the deeper Analysis Ready, ML Ready and Power BI Ready workflows.",
+                `No. It is a working browser preview for CSV. The ${LATEST_PACKAGE_LABEL} Python engine adds reusable recipes and review plans to the deeper Analysis Ready, ML Ready and Power BI Ready workflows.`,
               ],
               [
                 "Does the pilot include unlimited integrations?",

@@ -19,7 +19,7 @@ The primary customer flow is:
 5. Compare the original and cleaned preview.
 6. Export the result with readiness evidence.
 
-The public `/studio` route is intentionally an honest browser-local CSV preview. It demonstrates the customer experience without claiming to expose the complete Python engine. The open-source v2.0.0 engine remains available through PyPI and the developer documentation.
+The public `/studio` route is intentionally an honest browser-local CSV preview. It demonstrates the customer experience without claiming to expose the complete Python engine. The open-source v2.2.0 engine remains available through PyPI and the developer documentation. The site reads the displayed latest version from `src/content/package-release.ts`.
 
 ## Public routes
 

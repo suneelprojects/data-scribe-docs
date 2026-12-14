@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { DocPageHeader } from "@/components/DocPageHeader";
 import { CodeBlock } from "@/components/CodeBlock";
 import { ReplBlock } from "@/components/ReplBlock";
+import { LATEST_PACKAGE_VERSION, PIP_INSTALL_COMMAND } from "@/content/package-release";
 
 export const Route = createFileRoute("/docs/installation")({
   head: () => ({
@@ -42,7 +43,7 @@ function Installation() {
 
         <h2 id="install">Install with pip</h2>
         <CodeBlock
-          code="pip install eazydatafix"
+          code={PIP_INSTALL_COMMAND}
           language="bash"
           filename="terminal"
           showActions={false}
@@ -51,6 +52,19 @@ function Installation() {
         <h3 id="install-parquet">With Parquet support</h3>
         <CodeBlock
           code={`pip install "eazydatafix[parquet]"`}
+          language="bash"
+          filename="terminal"
+          showActions={false}
+        />
+
+        <h3 id="install-reports">With PDF reports and charts</h3>
+        <p>
+          Since v2.1.0, <code>pip install eazydatafix</code> does not install matplotlib or
+          reportlab. HTML, JSON, Markdown, CSV and Excel reports stay in the base install. PDF
+          reports and PNG charts need the optional extra.
+        </p>
+        <CodeBlock
+          code={'pip install "eazydatafix[reports]"'}
           language="bash"
           filename="terminal"
           showActions={false}
@@ -69,7 +83,7 @@ function Installation() {
           lines={[
             { kind: "in", text: "import eazydatafix as edf" },
             { kind: "in", text: "edf.__version__" },
-            { kind: "out", text: "'2.0.0'" },
+            { kind: "out", text: `'${LATEST_PACKAGE_VERSION}'` },
           ]}
         />
 

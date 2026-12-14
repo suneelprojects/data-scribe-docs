@@ -8,6 +8,11 @@ import {
   Workflow,
 } from "lucide-react";
 import { CodeBlock } from "@/components/CodeBlock";
+import {
+  LATEST_PACKAGE_LABEL,
+  LATEST_RELEASE_PATH,
+  PIP_INSTALL_COMMAND,
+} from "@/content/package-release";
 
 export const Route = createFileRoute("/releases/v2-0-0")({
   head: () => ({
@@ -78,8 +83,15 @@ function ReleasePage() {
       <section className="border-b border-border bg-slate-950 text-white">
         <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-24">
           <div className="inline-flex rounded-full border border-cyan-300/25 bg-cyan-300/10 px-3 py-1.5 font-mono text-xs text-cyan-200">
-            Released 19 October 2026
+            Released 19 October 2026 · historical
           </div>
+          <p className="mt-4 text-sm text-slate-300">
+            The latest stable release is{" "}
+            <Link to={LATEST_RELEASE_PATH} className="font-semibold text-cyan-200 underline">
+              {LATEST_PACKAGE_LABEL}
+            </Link>
+            . Install it with <code className="text-cyan-100">{PIP_INSTALL_COMMAND}</code>.
+          </p>
           <h1 className="mt-6 max-w-4xl text-4xl font-semibold tracking-[-0.04em] sm:text-6xl">
             EazyDataFix v2.0.0
             <span className="mt-2 block text-cyan-300">Reusable, reviewable preparation.</span>
@@ -109,6 +121,7 @@ function ReleasePage() {
 
       <section className="border-b border-border">
         <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 sm:py-18">
+          <h2 className="mb-4 text-lg font-semibold">Install this historical release</h2>
           <CodeBlock
             code="pip install --upgrade eazydatafix==2.0.0"
             language="bash"

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { DocPageHeader } from "@/components/DocPageHeader";
 import { docsNav } from "@/content/docs-nav";
+import { LATEST_PACKAGE_LABEL, LATEST_RELEASE_PATH } from "@/content/package-release";
 
 export const Route = createFileRoute("/docs/")({
   head: () => ({
@@ -26,7 +27,7 @@ function DocsIndex() {
       <DocPageHeader
         breadcrumbs={[{ label: "Docs" }]}
         title="Documentation"
-        description="EazyDataFix 2.0 is a deterministic-first Python framework for reusable recipes, reviewed transformations and Analysis Ready, ML Ready and Power BI Ready workflows."
+        description={`${LATEST_PACKAGE_LABEL} is the current stable release: reusable recipes, reviewed transformations, and an opt-in English number-word rule for numeric columns.`}
       />
 
       <div id="doc-content" className="prose-doc">
@@ -54,7 +55,8 @@ function DocsIndex() {
         <ul>
           <li>
             <code>edf.PipelineRecipe</code> and <code>edf.ColumnRule</code> — versioned JSON/YAML
-            preparation rules with explicit types and failure policies.
+            preparation rules with explicit types, failure policies and, since 2.2.0, opt-in{" "}
+            <code>number_words=&quot;en&quot;</code>.
           </li>
           <li>
             <code>edf.Pipeline</code> — preview, apply or deliberately run a recipe with
@@ -113,9 +115,14 @@ function DocsIndex() {
 
         <h2 id="roadmap">Roadmap</h2>
         <p>
-          v2.0.0 is the current stable release. It adds reusable preparation recipes, explicit
-          conversions, review plans, quarantine evidence and a shared pipeline interface while
-          preserving the v1 convenience APIs. Read the full <Link to="/roadmap">roadmap</Link>.
+          {LATEST_PACKAGE_LABEL} is the current stable release. v2.0.0 added reusable preparation
+          recipes. v2.1.0 moved plotting and PDF reports to an optional extra and refreshed the
+          package metadata. v2.2.0 adds{" "}
+          <Link to="/docs/recipes" hash="number-words">
+            <code>ColumnRule(number_words=&quot;en&quot;)</code>
+          </Link>
+          . Read the <Link to={LATEST_RELEASE_PATH}>release notes</Link> or the full{" "}
+          <Link to="/roadmap">roadmap</Link>.
         </p>
 
         <h2 id="browse">Browse all sections</h2>

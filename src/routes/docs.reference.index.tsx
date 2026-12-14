@@ -1,13 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { CodeBlock } from "@/components/CodeBlock";
 import { DocPageHeader } from "@/components/DocPageHeader";
 import { allDocs } from "@/content/reference";
+import {
+  LATEST_PACKAGE_LABEL,
+  NUMBER_WORDS_EXAMPLE,
+  PIP_INSTALL_COMMAND,
+} from "@/content/package-release";
 
 export const Route = createFileRoute("/docs/reference/")({
   head: () => ({
     meta: [
-      { title: "API Reference — EazyDataFix 2.0" },
-      { name: "description", content: "Stable public Python APIs in EazyDataFix 2.0." },
-      { property: "og:title", content: "API Reference — EazyDataFix 2.0" },
+      { title: `API Reference — EazyDataFix ${LATEST_PACKAGE_LABEL}` },
+      {
+        name: "description",
+        content: `Stable public Python APIs in EazyDataFix ${LATEST_PACKAGE_LABEL}, including ColumnRule.number_words.`,
+      },
+      { property: "og:title", content: `API Reference — EazyDataFix ${LATEST_PACKAGE_LABEL}` },
       {
         property: "og:description",
         content: "Profile, assess, clean, prepare, validate and explore datasets with stable APIs.",
@@ -52,7 +61,7 @@ const v2Apis = [
   },
   {
     name: "edf.ColumnRule",
-    desc: "Declare an explicit type, mapping, missing-value rule and conversion failure policy.",
+    desc: 'Declare an explicit type, mapping, missing-value rule, conversion failure policy and optional number_words="en".',
     returns: "ColumnRule",
   },
   {
@@ -129,7 +138,7 @@ function ReferenceIndex() {
       <DocPageHeader
         breadcrumbs={[{ label: "Docs", to: "/docs" }, { label: "API Reference" }]}
         title="API Reference"
-        description="EazyDataFix 2.0 adds reusable recipe and pipeline objects while preserving the stable v1 transformation, validation and readiness APIs."
+        description={`${LATEST_PACKAGE_LABEL} is the latest stable release. It keeps the v2 recipe objects and adds opt-in English number words on ColumnRule.`}
       />
       <div id="doc-content" className="prose-doc">
         <h2 id="v2-pipelines">Reusable pipeline API (v2.0)</h2>
@@ -156,6 +165,68 @@ function ReferenceIndex() {
             </Link>
           ))}
         </div>
+
+        <h2 id="number-words">ColumnRule.number_words</h2>
+        <p>
+          Since v2.2.0, an <code>integer</code> or <code>number</code> rule accepts{" "}
+          <code>number_words=&quot;en&quot;</code>. The value is optional and defaults to off, so
+          existing recipes keep their behaviour. When it is <code>&quot;en&quot;</code>, English
+          cardinal whole numbers convert alongside digits and any declared{" "}
+          <code>currency_symbols</code>. Install with <code>{PIP_INSTALL_COMMAND}</code>. There are
+          no new dependencies.
+        </p>
+        <div className="not-prose overflow-x-auto rounded-lg border border-border">
+          <table className="w-full min-w-[640px] text-left text-sm">
+            <thead className="bg-muted/50 text-xs text-muted-foreground">
+              <tr>
+                <th className="px-4 py-3 font-medium">Argument</th>
+                <th className="px-4 py-3 font-medium">Type</th>
+                <th className="px-4 py-3 font-medium">Notes</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              <tr>
+                <td className="px-4 py-3 font-mono text-accent">number_words</td>
+                <td className="px-4 py-3 font-mono text-xs">&quot;en&quot; | omitted</td>
+                <td className="px-4 py-3 text-muted-foreground">
+                  Opt in to English cardinals such as forty thousand. Omit it to disable parsing.
+                </td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-mono text-accent">currency_symbols</td>
+                <td className="px-4 py-3 font-mono text-xs">tuple[str, ...]</td>
+                <td className="px-4 py-3 text-muted-foreground">
+                  Literal symbols stripped before parsing, for example (&quot;₹&quot;,).
+                </td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-mono text-accent">category_mapping</td>
+                <td className="px-4 py-3 font-mono text-xs">dict[str, str]</td>
+                <td className="px-4 py-3 text-muted-foreground">
+                  Case-sensitive replacements applied first. Typos are not inferred.
+                </td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-mono text-accent">on_error</td>
+                <td className="px-4 py-3 font-mono text-xs">reject | preserve | quarantine</td>
+                <td className="px-4 py-3 text-muted-foreground">
+                  Unmapped or malformed phrases use the same policy as other invalid numbers.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <code>40000</code>, <code>₹40,000</code> and <code>forty thousand</code> become{" "}
+          <code>40000</code>. Map a known misspelling such as <code>fourthy thousabd</code> if it
+          should convert too. The library does not parse lakh or crore. This script is the package
+          example <code>examples/number_words_pipeline.py</code>.
+        </p>
+        <CodeBlock
+          code={NUMBER_WORDS_EXAMPLE}
+          filename="number_words_pipeline.py"
+          showLineNumbers
+        />
 
         <h2 id="v1-workflows">Stable convenience workflows (v1 compatible)</h2>
         <p>
